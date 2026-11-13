@@ -93,6 +93,12 @@ class Asset extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Tickets recorded against this device (repairs, vendor cases…). */
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     public function department()
     {
         return $this->belongsTo(Department::class);

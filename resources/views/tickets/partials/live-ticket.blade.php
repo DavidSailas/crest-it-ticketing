@@ -137,6 +137,23 @@
                     <dt class="text-gray-500 shrink-0 pt-0.5">Resolved</dt>
                     <dd class="min-w-0 text-right"><span class="font-medium text-gray-800">{{ $ticket->resolved_at?->format('M j, Y g:i A') ?? '—' }}</span></dd>
                 </div>
+                @php
+                    $workMin = (int) round($ticket->resolutionMinutes());
+                    $workLabel = $workMin >= 1440
+                        ? floor($workMin / 1440).'d '.floor(($workMin % 1440) / 60).'h'
+                        : ($workMin >= 60 ? floor($workMin / 60).'h '.($workMin % 60).'m' : $workMin.'m');
+                    $pausedMin = (int) round($ticket->totalPausedSeconds() / 60);
+                @endphp
+                <div class="flex items-start justify-between gap-4 py-3 ">
+                    <dt class="text-gray-500 shrink-0 pt-0.5">{{ $ticket->resolved_at ? 'Resolution time' : 'Time on ticket' }}</dt>
+                    <dd class="min-w-0 text-right"><span class="font-medium text-gray-800">{{ $workLabel }}</span>
+                        @if($ticket->isClockPaused())
+                            <span class="block text-xs text-amber-600">Clock paused — {{ \App\Models\Ticket::statusLabel($ticket->status) }}</span>
+                        @elseif($pausedMin > 0)
+                            <span class="block text-xs text-gray-400">Excludes {{ $pausedMin >= 60 ? floor($pausedMin / 60).'h '.($pausedMin % 60).'m' : $pausedMin.'m' }} on hold</span>
+                        @endif
+                    </dd>
+                </div>
                 @if($ticket->closed_at)
                 <div class="flex items-start justify-between gap-4 py-3 ">
                     <dt class="text-gray-500 shrink-0 pt-0.5">Closed</dt>
@@ -248,6 +265,39 @@
                                         @endforeach
                                     </datalist>
                                     @error('vendor_name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                </div>
+                                {{-- Device being repaired: it is set to In Repair automatically, and back to Active when the vendor returns it. --}}
+                                @php
+                                    $affectedId = $ticket->on_behalf_of_user_id ?? $ticket->user_id;
+                                    $devices = \App\Models\Asset::where('status', '!=', 'pending_disposal')->orderBy('asset_tag')
+                                        ->get(['id', 'user_id', 'department_assigned', 'type', 'asset_tag', 'device_name', 'status']);
+                                    $mine = $devices->where('user_id', $affectedId);
+                                    $shared = $devices->whereNull('user_id')->where('department_assigned', true);
+                                    $others = $devices->whereNotIn('id', $mine->pluck('id')->merge($shared->pluck('id')));
+                                    $deviceGroups = [
+                                        'Assigned to '.$ticket->affectedPersonName() => $mine,
+                                        'Shared & department equipment' => $shared,
+                                        'All other devices' => $others,
+                                    ];
+                                    $deviceLabel = fn ($a) => $a->asset_tag.' — '.($a->device_name ?: (\App\Models\Asset::TYPES[$a->type] ?? $a->type)).($a->status === 'in_repair' ? ' (already In Repair)' : '');
+                                @endphp
+                                <div>
+                                    <label for="vendor-asset" class="block text-xs font-medium text-gray-700 mb-1">Device being repaired <span class="font-normal text-gray-400">(recommended)</span></label>
+                                    <select id="vendor-asset" name="asset_id"
+                                            class="block w-full rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
+                                        <option value="">No specific device</option>
+                                        @foreach($deviceGroups as $groupLabel => $group)
+                                            @if($group->isNotEmpty())
+                                                <optgroup label="{{ $groupLabel }}">
+                                                    @foreach($group as $device)
+                                                        <option value="{{ $device->id }}" @selected((int) old('asset_id', $ticket->asset_id) === $device->id)>{{ $deviceLabel($device) }}</option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    @error('asset_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                                    <p class="mt-1 text-xs text-gray-500">The device is marked <span class="font-medium text-amber-700">In Repair</span> now and set back to <span class="font-medium text-green-700">Active</span> when the vendor returns it.</p>
                                 </div>
                                 <div class="grid grid-cols-1 gap-2.5">
                                     <div>

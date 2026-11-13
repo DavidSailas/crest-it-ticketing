@@ -143,14 +143,14 @@ class ReportController extends Controller
         $tickets = Ticket::whereNotNull('assigned_to')
             ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
             ->when($to, fn ($q) => $q->where('created_at', '<=', $to))
-            ->get(['assigned_to', 'status', 'created_at', 'resolved_at'])
+            ->get(['assigned_to', 'status', 'created_at', 'resolved_at', 'paused_at', 'paused_seconds'])
             ->groupBy('assigned_to');
 
         $rows = $engineers->map(function ($e) use ($tickets) {
             $mine = $tickets[$e->id] ?? collect();
             $done = $mine->filter(fn ($t) => $t->resolved_at);
             $avg = $done->isNotEmpty()
-                ? $done->avg(fn ($t) => $t->created_at->diffInMinutes($t->resolved_at) / 60)
+                ? $done->avg(fn ($t) => $t->resolutionMinutes() / 60)
                 : null;
 
             return [
@@ -175,7 +175,7 @@ class ReportController extends Controller
             'numeric' => [2, 3, 4, 5, 6, 7, 8, 9, 10],
             'totalCols' => [2, 3, 4, 5, 6, 7, 8, 9],
             'rows' => $rows->map(fn ($r) => array_values($r))->all(),
-            'note' => 'Tickets = everything assigned to the engineer that was created in the period, shown by its current status · Avg. resolution = created to resolved',
+            'note' => 'Tickets = everything assigned to the engineer that was created in the period, shown by its current status · Avg. resolution = created to resolved, minus time spent in Pending User / Pending Backend / Awaiting Vendor',
         ];
     }
 
@@ -604,9 +604,9 @@ class ReportController extends Controller
         // in this window, so "average" doesn't get skewed by ones still open.
         // Computed in PHP (rather than a driver-specific SQL date function)
         // so this works the same on SQLite and MySQL.
-        $resolvedRows = (clone $ticketsInRange)->whereNotNull('resolved_at')->get(['created_at', 'resolved_at']);
+        $resolvedRows = (clone $ticketsInRange)->whereNotNull('resolved_at')->get(['created_at', 'resolved_at', 'paused_at', 'paused_seconds']);
         $avgResolutionHours = $resolvedRows->isNotEmpty()
-            ? $resolvedRows->avg(fn ($t) => $t->created_at->diffInMinutes($t->resolved_at) / 60)
+            ? $resolvedRows->avg(fn ($t) => $t->resolutionMinutes() / 60)
             : null;
 
         $closedCount = (clone $ticketsInRange)->where('status', 'closed')->count();

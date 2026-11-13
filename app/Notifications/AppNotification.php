@@ -78,6 +78,7 @@ abstract class AppNotification extends Notification
                 'Department' => $ticket->department,
                 'Requested by' => $ticket->creator?->name,
                 'Handled by' => $ticket->assignee?->name,
+                'Opened' => $ticket->created_at?->format('M j, Y · g:i A'),
             ], fn ($value) => filled($value)),
         ];
     }

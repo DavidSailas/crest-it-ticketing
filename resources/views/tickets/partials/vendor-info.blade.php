@@ -28,6 +28,22 @@
                 <dt class="text-xs text-gray-500">Vendor / supplier</dt>
                 <dd class="font-medium text-gray-900">{{ $ticket->vendor_name }}</dd>
             </div>
+            @if($ticket->asset)
+                <div>
+                    <dt class="text-xs text-gray-500">Device</dt>
+                    <dd class="font-medium text-gray-900">
+                        @if($viewer && ($viewer->isItSupport() || $viewer->isAdmin()))
+                            <a href="{{ route('assets.edit', $ticket->asset) }}" class="font-mono text-[13px] text-green-700 hover:underline">{{ $ticket->asset->asset_tag }}</a>
+                        @else
+                            <span class="font-mono text-[13px]">{{ $ticket->asset->asset_tag }}</span>
+                        @endif
+                        <x-asset-status-badge :status="$ticket->asset->status" class="ml-1" />
+                        @if($ticket->asset->device_name)
+                            <span class="block text-xs font-normal text-gray-500">{{ $ticket->asset->device_name }}</span>
+                        @endif
+                    </dd>
+                </div>
+            @endif
             @if(filled($ticket->vendor_reference))
                 <div>
                     <dt class="text-xs text-gray-500">Case / RMA no.</dt>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTicketRequest;
 use App\Models\ActivityLog;
+use App\Models\Asset;
 use App\Models\Ticket;
 use App\Models\TicketRead;
 use App\Models\User;
@@ -662,6 +663,8 @@ class TicketController extends Controller
             }
 
             $updates += $this->vendorTimestamps($ticket, $oldStatus, $newStatus);
+            $updates += $ticket->clockUpdates($oldStatus, $newStatus);
+            $updates += $this->syncAssetRepair($ticket, $oldStatus, $newStatus)[0];
         }
 
         $ticket->update($updates);
@@ -783,6 +786,67 @@ class TicketController extends Controller
         return [];
     }
 
+    /**
+     * Keeps the device's status in step with the ticket:
+     *  - the ticket moves INTO Awaiting Vendor with a device chosen  -> the device becomes "In Repair";
+     *  - the ticket moves OUT of Awaiting Vendor (vendor returned, resolved, back In Progress…),
+     *    or IT picks a different device                              -> the old device is "Active" again.
+     * The system only puts back a device it put In Repair itself (asset_marked_repair), and never touches
+     * one that is Pending Disposal, so a manual decision by IT is never overwritten.
+     *
+     * @param  bool  $explicit  true when the form sent a device choice (null then means "no device")
+     * @return array{0: array, 1: string}  [ticket column changes to merge into the update, a note for the flash message]
+     */
+    private function syncAssetRepair(Ticket $ticket, string $oldStatus, string $newStatus, ?int $chosenAssetId = null, bool $explicit = false): array
+    {
+        $updates = [];
+        $note = '';
+
+        $entering = $newStatus === 'pending_vendor';
+        $leaving = $oldStatus === 'pending_vendor' && ! $entering;
+        $target = $explicit ? $chosenAssetId : $ticket->asset_id;
+        $switching = $entering && $explicit && $target !== $ticket->asset_id;
+
+        // 1) Give the old device back.
+        if (($leaving || $switching) && $ticket->asset_marked_repair && $ticket->asset_id) {
+            $old = Asset::find($ticket->asset_id);
+
+            if ($old && $old->status === 'in_repair') {
+                $old->update(['status' => 'active']);
+                ActivityLog::record(
+                    'asset_status_changed',
+                    "Device {$old->asset_tag} is back in service (ticket {$ticket->ticket_number} is no longer with the vendor)",
+                    ['asset_id' => $old->id, 'ticket_id' => $ticket->id, 'from' => 'in_repair', 'to' => 'active']
+                );
+                $note = " {$old->asset_tag} is Active again.";
+            }
+
+            $updates['asset_marked_repair'] = false;
+        }
+
+        // 2) Put the chosen device In Repair.
+        if ($entering) {
+            if ($explicit) {
+                $updates['asset_id'] = $target;
+            }
+
+            $asset = $target ? Asset::find($target) : null;
+
+            if ($asset && $asset->status === 'active') {
+                $asset->update(['status' => 'in_repair']);
+                $updates['asset_marked_repair'] = true;
+                ActivityLog::record(
+                    'asset_status_changed',
+                    "Device {$asset->asset_tag} set to In Repair (ticket {$ticket->ticket_number} is with the vendor)",
+                    ['asset_id' => $asset->id, 'ticket_id' => $ticket->id, 'from' => 'active', 'to' => 'in_repair']
+                );
+                $note = " {$asset->asset_tag} is now marked In Repair.";
+            }
+        }
+
+        return [$updates, $note];
+    }
+
     /** "The vendor sent it back": one click moves the ticket to In Progress and records the return date. */
     public function vendorReturned(Request $request, Ticket $ticket)
     {
@@ -792,12 +856,14 @@ class TicketController extends Controller
             return back()->with('error', 'This ticket is not awaiting a vendor.');
         }
 
+        [$assetUpdates, $assetNote] = $this->syncAssetRepair($ticket, 'pending_vendor', 'in_progress');
+
         $ticket->update([
             'status' => 'in_progress',
             'vendor_returned_at' => now(),
             'resolved_at' => null,
             'approved_at' => null,
-        ]);
+        ] + $ticket->clockUpdates('pending_vendor', 'in_progress') + $assetUpdates);
 
         ActivityLog::record(
             'ticket_status_updated',
@@ -807,7 +873,7 @@ class TicketController extends Controller
 
         Notifier::send($ticket->creator, new TicketStatusUpdatedNotification($ticket, 'pending_vendor', 'in_progress'));
 
-        return back()->with('status', 'Marked as returned by the vendor — the ticket is back In Progress.');
+        return back()->with('status', 'Marked as returned by the vendor — the ticket is back In Progress.'.$assetNote);
     }
 
     public function updateStatus(Request $request, Ticket $ticket)
@@ -840,6 +906,8 @@ class TicketController extends Controller
             'vendor_name' => ['required_if:status,pending_vendor', 'nullable', 'string', 'max:120'],
             'vendor_reference' => ['nullable', 'string', 'max:80'],
             'vendor_expected_at' => ['nullable', 'date'],
+            // The device being repaired, so it can be marked In Repair automatically.
+            'asset_id' => ['nullable', 'integer', 'exists:assets,id'],
         ], [
             'solution.required_if' => 'Describe how this was resolved before closing the ticket.',
             'vendor_name.required_if' => 'Tell us which vendor or supplier the ticket is with.',
@@ -872,6 +940,14 @@ class TicketController extends Controller
             $updates['vendor_expected_at'] = $request->vendor_expected_at ?: null;
         }
         $updates += $this->vendorTimestamps($ticket, $oldStatus, $request->status);
+        // Stop / restart the resolution clock when moving into or out of a pending status.
+        $updates += $ticket->clockUpdates($oldStatus, $request->status);
+        [$assetUpdates, $assetNote] = $this->syncAssetRepair(
+            $ticket, $oldStatus, $request->status,
+            $request->filled('asset_id') ? (int) $request->asset_id : null,
+            $request->has('asset_id') && $request->status === 'pending_vendor'
+        );
+        $updates += $assetUpdates;
 
         if ($request->status === 'closed') {
             $updates['solution'] = $request->solution;
@@ -893,7 +969,7 @@ class TicketController extends Controller
             Notifier::send($ticket->creator, new TicketStatusUpdatedNotification($ticket, $oldStatus, $request->status));
         }
 
-        return back()->with('status', 'Ticket status updated.');
+        return back()->with('status', 'Ticket status updated.'.$assetNote);
     }
 
     /**

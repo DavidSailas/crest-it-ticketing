@@ -27,6 +27,12 @@ class Ticket extends Model
         'cancelled' => 'Cancelled',
     ];
 
+    /**
+     * While a ticket sits in one of these statuses the resolution clock is stopped:
+     * it is waiting on the user, on a server-side fix, or on a vendor — not on IT's own work.
+     */
+    public const PAUSED_STATUSES = ['pending', 'pending_backend', 'pending_vendor'];
+
     public static function statusLabel(?string $status): string
     {
         return self::STATUS_LABELS[$status] ?? ucfirst(str_replace('_', ' ', (string) $status));
@@ -48,11 +54,15 @@ class Ticket extends Model
         'vendor_expected_at',
         'vendor_sent_at',
         'vendor_returned_at',
+        'asset_id',
+        'asset_marked_repair',
         'category',
         'subcategory',
         'priority',
         'status',
         'resolved_at',
+        'paused_at',
+        'paused_seconds',
         'approved_at',
         'solution',
         'closed_at',
@@ -63,13 +73,75 @@ class Ticket extends Model
 
     protected $casts = [
         'resolved_at' => 'datetime',
+        'paused_at' => 'datetime',
+        'paused_seconds' => 'integer',
         'approved_at' => 'datetime',
         'closed_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'vendor_expected_at' => 'date',
         'vendor_sent_at' => 'datetime',
         'vendor_returned_at' => 'datetime',
+        'asset_marked_repair' => 'boolean',
     ];
+
+
+    /** True while the resolution clock is stopped (Pending User / Pending Backend / Awaiting Vendor). */
+    public function isClockPaused(): bool
+    {
+        return in_array($this->status, self::PAUSED_STATUSES, true);
+    }
+
+    /**
+     * The column changes that start or stop the clock when the status moves from $old to $new.
+     * Merge the result into the ticket update, however the status was changed:
+     *   - running -> paused : remember when the pause began
+     *   - paused  -> running (or resolved/closed) : add the pause to paused_seconds
+     *   - paused  -> paused : nothing, the clock simply stays stopped
+     */
+    public function clockUpdates(string $old, string $new): array
+    {
+        $wasPaused = in_array($old, self::PAUSED_STATUSES, true);
+        $nowPaused = in_array($new, self::PAUSED_STATUSES, true);
+
+        if (! $wasPaused && $nowPaused) {
+            return ['paused_at' => now()];
+        }
+
+        if ($wasPaused && ! $nowPaused) {
+            $since = $this->paused_at ?? $this->updated_at ?? now();
+
+            return [
+                'paused_at' => null,
+                'paused_seconds' => (int) $this->paused_seconds + max(0, (int) $since->diffInSeconds(now())),
+            ];
+        }
+
+        return [];
+    }
+
+    /** Total seconds the clock has been stopped, including a pause that is still going on. */
+    public function totalPausedSeconds(): int
+    {
+        $total = (int) $this->paused_seconds;
+
+        if ($this->paused_at) {
+            $total += max(0, (int) $this->paused_at->diffInSeconds($this->resolved_at ?? now()));
+        }
+
+        return $total;
+    }
+
+    /**
+     * Working time on the ticket in minutes: created -> resolved (or now, if still open)
+     * minus every period it spent paused. Never negative.
+     */
+    public function resolutionMinutes(): float
+    {
+        $end = $this->resolved_at ?? now();
+        $seconds = $this->created_at->diffInSeconds($end) - $this->totalPausedSeconds();
+
+        return max(0, $seconds) / 60;
+    }
 
     /**
      * The colleague this ticket was raised for, when somebody else had to
@@ -178,6 +250,7 @@ class Ticket extends Model
             $this->status,
             $this->priority,
             $this->assigned_to,
+            $this->asset_id,
             $this->resolved_at?->timestamp,
             $this->approved_at?->timestamp,
             $this->closed_at?->timestamp,
@@ -197,6 +270,12 @@ class Ticket extends Model
         }
 
         return $this->isClosed() ? 'closed' : ($this->assigned_to ? 'assigned' : 'unassigned');
+    }
+
+    /** The device this ticket is about (e.g. the printer at the vendor), if IT recorded one. */
+    public function asset()
+    {
+        return $this->belongsTo(Asset::class);
     }
 
     public function creator()
