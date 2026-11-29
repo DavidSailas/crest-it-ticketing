@@ -10,7 +10,7 @@
 
     $reserved = $supply->reserved_quantity;
     $available = $supply->available_quantity;
-    $mine = ! $canManage;
+    $mine = true;   // everybody can request, IT Support and admins included: nothing leaves stock without a request
     $sameBranch = $supply->canBeRequestedBy($user);
     $mainBranchName = \App\Models\Branch::nameForCode(config('supplies.main_branch'));
     $needsApproval = $user->requiresSupplyApproval();
@@ -24,6 +24,7 @@
     $requested = request('adjust');
     $openAdjust = $canManage && ($errors->adjust->any() || in_array($requested, ['in', 'out', 'count'], true));
     $initialType = old('type', in_array($requested, ['in', 'out', 'count'], true) ? $requested : 'in');
+    if ($initialType === 'out' && ! $isAdmin) { $initialType = 'in'; }
 
     // Staff: ?request=1 (from the list's Request button) opens the request dialog straight away.
     $openRequest = $mine && ! $myPending && $sameBranch && $available > 0
@@ -93,7 +94,7 @@
         html.dark .group:hover .photo-pill, html.dark .photo-pill:hover { background: #1f8148; color: #fff; border-color: #3fb97a; }
         html.dark .photo-pill:focus-visible { outline-color: #5fd39a; }
 
-        /* Quiet text button under Stock In / Stock Out */
+        /* Quiet text button under the stock buttons */
         .btn-quiet {
             display: inline-flex; width: 100%; align-items: center; justify-content: center; gap: .375rem;
             margin-top: .625rem; padding: .5rem; border-radius: .5rem;
@@ -151,16 +152,18 @@
                     <div class="mt-5 grid grid-cols-2 gap-2.5">
                         <button type="button" x-data
                                 @click="$dispatch('set-adjust-type', 'in'); $dispatch('open-modal', 'adjust-stock')"
-                                class="btn btn-primary w-full">
+                                class="btn btn-primary w-full {{ $isAdmin ? '' : 'col-span-2' }}">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                             Stock In
                         </button>
+@if($isAdmin)
                         <button type="button" x-data
                                 @click="$dispatch('set-adjust-type', 'out'); $dispatch('open-modal', 'adjust-stock')"
                                 class="btn btn-secondary w-full">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15" /></svg>
                             Stock Out
                         </button>
+                        @endif
                     </div>
                     <button type="button" x-data
                             @click="$dispatch('set-adjust-type', 'count'); $dispatch('open-modal', 'adjust-stock')"
@@ -168,8 +171,13 @@
                         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                         Fix the count after a stock-take
                     </button>
-                @else
+                @endif
+
+                @if($mine)
                     <div class="mt-5">
+                        @if($canManage)
+                            <p class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Need one for yourself?</p>
+                        @endif
                         @if($myPending)
                             <div class="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-3 text-sm text-sky-900">
                                 <p class="font-semibold">You've requested {{ number_format($myPending->quantity) }} {{ $supply->unit }}</p>
@@ -198,7 +206,9 @@
                                 Request this item
                             </button>
                             <p class="mt-2.5 text-center text-[11px] text-gray-400">
-                                @if($needsApproval)
+                                @if($canManage && ! $isAdmin)
+                                    IT asks the same way as everyone else: your head approves it, then another IT member hands it over, so every item is accounted for.
+                                @elseif($needsApproval)
                                     Your head approves it first, then it becomes a ticket for IT Support.
                                 @else
                                     It becomes a ticket for IT Support right away — you can follow it there.
@@ -370,8 +380,8 @@
                     @endif
 
                     {{-- What happened --}}
-                    <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="What happened">
-                        @foreach(['in' => 'Stock in', 'out' => 'Stock out', 'count' => 'Set count'] as $value => $label)
+                    <div class="grid {{ $isAdmin ? 'grid-cols-3' : 'grid-cols-2' }} gap-2" role="radiogroup" aria-label="What happened">
+                        @foreach(array_filter(['in' => 'Stock in', 'out' => $isAdmin ? 'Stock out (write-off)' : null, 'count' => 'Set count']) as $value => $label)
                             <label class="cursor-pointer">
                                 <input type="radio" name="type" value="{{ $value }}" x-model="type" class="peer sr-only">
                                 <span class="flex items-center justify-center rounded-lg border border-gray-200 bg-white px-2 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50
@@ -384,7 +394,7 @@
                     <div>
                         <label for="adjust-qty" class="block text-sm font-medium text-gray-700 mb-1.5">
                             <span x-show="type === 'in'">How many did you receive?</span>
-                            <span x-show="type === 'out'" x-cloak>How many are you taking out?</span>
+                            <span x-show="type === 'out'" x-cloak>How many are you writing off?</span>
                             <span x-show="type === 'count'" x-cloak>What is the real count now?</span>
                         </label>
                         <div class="flex items-center gap-3">
@@ -400,11 +410,12 @@
 
                     <div>
                         <label for="adjust-note" class="block text-sm font-medium text-gray-700 mb-1.5">
-                            <span x-show="type !== 'count'">Note <span class="font-normal text-gray-400">(optional)</span></span>
+                            <span x-show="type === 'in'">Note <span class="font-normal text-gray-400">(optional)</span></span>
+                            <span x-show="type === 'out'" x-cloak>Reason for the write-off</span>
                             <span x-show="type === 'count'" x-cloak>Reason for the correction</span>
                         </label>
                         <input id="adjust-note" type="text" name="note" value="{{ old('note') }}" maxlength="255"
-                               :placeholder="type === 'in' ? 'e.g. Delivery from supplier, PO #1234' : (type === 'out' ? 'e.g. Issued to Accounting printer, Ticket #482' : 'e.g. Monthly stock-take')"
+                               :placeholder="type === 'in' ? 'e.g. Delivery from supplier, PO #1234' : (type === 'out' ? 'e.g. Damaged in storage, expired' : 'e.g. Monthly stock-take')"
                                class="block w-full rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
                     </div>
                 </div>

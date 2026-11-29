@@ -23,8 +23,12 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
+        <!-- Tests run on MySQL, the same engine as the real system (the old migrations use MySQL-only SQL,
+             so SQLite cannot run them). This MUST be a separate database: the tests wipe it every run.
+             Create it once:  CREATE DATABASE it_ticketing_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+             Host, user and password still come from your .env. -->
+        <env name="DB_CONNECTION" value="mysql" force="true"/>
+        <env name="DB_DATABASE" value="it_ticketing_test" force="true"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

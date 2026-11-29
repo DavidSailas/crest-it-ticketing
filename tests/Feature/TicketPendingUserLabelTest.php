@@ -108,7 +108,8 @@ class TicketPendingUserLabelTest extends TestCase
 
         $mail = $notification->toMail($ticket->creator);
         $this->assertStringContainsString('Pending User', $mail->subject);
-        $this->assertStringContainsString('**Pending User**', implode("\n", $mail->introLines));
+        // The email is a branded template now, so the wording lives in the view data, not in introLines.
+        $this->assertStringContainsString('**Pending User**', implode("\n", $mail->viewData['paragraphs']));
 
         $data = $notification->toArray($ticket->creator);
         $this->assertSame('Ticket status: Pending User', $data['title']);
@@ -142,7 +143,8 @@ class TicketPendingUserLabelTest extends TestCase
 
     public function test_supply_requests_show_the_ticket_as_pending_user(): void
     {
-        $staff = $this->user('staff');
+        // A department head with no approver, so the request becomes a ticket without waiting for approval.
+        $staff = User::factory()->create(['role' => 'staff', 'location' => 'CEB', 'department_id' => Department::first()->id, 'is_department_head' => true]);
         $supply = \App\Models\Supply::create([
             'name' => 'Toner', 'category' => 'ink_toner', 'brand' => 'Brother', 'unit' => 'pcs', 'quantity' => 5,
             'reorder_level' => 2, 'critical_level' => 1, 'location' => 'CEB',

@@ -27,6 +27,9 @@
             </div>
         </div>
 
+        {{-- Meetings and supplies have their own pages that create the ticket automatically. --}}
+        @include('tickets.partials.quick-links')
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
             {{-- FORM --}}
@@ -43,17 +46,38 @@
                          directoryOpen: false,
                          colleagues: {{ $colleagues->toJson() }},
                          selfProfileComplete: @js($profileComplete),
+                         selfDepartment: @js($myDepartment),
+                         selfBranch: @js($myBranch),
                          get selectedColleague() {
                              return this.colleagues.find(c => c.id == this.colleagueId) || null;
                          },
                          // Which profile actually gets used to route this ticket: the
                          // colleague's, if one is picked from the directory — otherwise
                          // the submitter's own (covers 'Myself' and a free-typed name).
+                         // The ticket is routed with the colleague's department/office, and each missing part is
+                         // filled from the submitter's own profile (the server does the same). It only fails when
+                         // neither profile can supply both.
+                         get pickedColleague() {
+                             return (this.forWhom === 'colleague' && this.colleagueId) ? this.selectedColleague : null;
+                         },
                          get targetProfileComplete() {
-                             if (this.forWhom === 'colleague' && this.colleagueId && this.selectedColleague) {
-                                 return !!this.selectedColleague.profile_complete;
-                             }
-                             return this.selfProfileComplete;
+                             const c = this.pickedColleague;
+                             return !!(((c && c.department) || this.selfDepartment) && ((c && c.branch) || this.selfBranch));
+                         },
+                         get missingParts() {
+                             const c = this.pickedColleague, m = [];
+                             if (!c) return m;
+                             if (!c.department) m.push('department');
+                             if (!c.branch) m.push('office');
+                             return m;
+                         },
+                         get routedTo() {
+                             const c = this.pickedColleague;
+                             return [(c && c.department) || this.selfDepartment, (c && c.branch) || this.selfBranch].filter(Boolean).join(' · ');
+                         },
+                         get usesOwnProfileAsFallback() {
+                             const c = this.pickedColleague;
+                             return !!(c && !c.profile_complete && this.targetProfileComplete);
                          }
                       }">
                     @csrf
@@ -81,18 +105,18 @@
                                 </div>
                             </div>
                             <p class="text-xs text-gray-400 mt-2" x-show="!(forWhom === 'colleague' && colleagueId)">Not right? Ask an administrator to update your profile — it's used to route tickets automatically.</p>
-                            <p class="text-xs text-gray-400 mt-2" x-show="forWhom === 'colleague' && colleagueId" x-cloak>When you're submitting for a colleague, we route using <span class="font-medium text-gray-500" x-text="selectedColleague?.name"></span>'s department and office instead of yours.</p>
+                            <p class="text-xs text-gray-400 mt-2" x-show="forWhom === 'colleague' && colleagueId" x-cloak><template x-if="selectedColleague && selectedColleague.profile_complete"><span>When you're submitting for a colleague, we route using <span class="font-medium text-gray-500" x-text="selectedColleague.name"></span>'s department and office instead of yours.</span></template><template x-if="selectedColleague && !selectedColleague.profile_complete"><span><span class="font-medium text-gray-500" x-text="selectedColleague.name"></span> has no <span x-text="missingParts.join(' or ')"></span> on their profile yet, so we fill that from yours. This ticket will be routed to <span class="font-medium text-gray-500" x-text="routedTo"></span>.</span></template></p>
                         @else
-                            <div class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3" x-show="!(forWhom === 'colleague' && colleagueId && selectedColleague?.profile_complete)">
+                            <div class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3" x-show="!targetProfileComplete">
                                 <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
                                 <p class="text-sm text-amber-800">
                                     Your department and/or office branch aren't set on your profile yet, so this ticket can't be routed automatically. Please ask an administrator to update your profile before submitting — or, if this is for a colleague, pick them from the directory below and we'll route using their profile instead.
                                 </p>
                             </div>
-                            <div class="flex items-start gap-2.5 rounded-lg border border-green-200 bg-green-50 px-4 py-3" x-show="forWhom === 'colleague' && colleagueId && selectedColleague?.profile_complete" x-cloak>
+                            <div class="flex items-start gap-2.5 rounded-lg border border-green-200 bg-green-50 px-4 py-3" x-show="forWhom === 'colleague' && colleagueId && targetProfileComplete" x-cloak>
                                 <svg class="w-4 h-4 text-green-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 <p class="text-sm text-green-800">
-                                    Your own profile isn't complete, but that's fine here — we'll route this using <span class="font-medium" x-text="selectedColleague?.name"></span>'s department and office instead.
+                                    Your own profile isn't complete, but that's fine here — we'll route this using <span class="font-medium" x-text="selectedColleague?.name"></span>'s department and office, and fill anything missing from the profiles we have.
                                 </p>
                             </div>
                         @endif
@@ -228,9 +252,9 @@
                                             <span class="min-w-0 flex-1">
                                                 <span class="flex items-center gap-1.5">
                                                     <span class="block text-sm font-medium text-gray-800 truncate" x-text="c.name"></span>
-                                                    <span x-show="!c.profile_complete" class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700">Profile incomplete</span>
+                                                    <span x-show="!c.profile_complete" class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700" title="You can still pick them; we use your department/office for what is missing." x-text="(!c.department && !c.branch) ? 'Profile incomplete' : (!c.department ? 'No department' : 'No office')"></span>
                                                 </span>
-                                                <span class="block text-xs text-gray-400 truncate" x-text="c.username || '—'"></span>
+                                                <span class="block text-xs text-gray-400 truncate" x-text="[c.username, c.department || 'no department', c.branch || 'no office'].filter(Boolean).join(' · ')"></span>
                                             </span>
                                         </button>
                                     </template>
@@ -241,11 +265,18 @@
                                 @error('on_behalf_of_user_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
 
-                            <div x-show="colleagueId && selectedColleague && !selectedColleague.profile_complete" x-cloak
+                            <div x-show="usesOwnProfileAsFallback" x-cloak
+                                 class="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5">
+                                <svg class="w-4 h-4 text-green-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <p class="text-xs text-green-800">
+                                    <span class="font-medium" x-text="selectedColleague?.name"></span> has no <span x-text="missingParts.join(' or ')"></span> on their profile yet, so we fill that from yours. This ticket will be routed to <span class="font-medium" x-text="routedTo"></span>. You can still submit. Please mention where they sit in the description so IT can find them.
+                                </p>
+                            </div>
+                            <div x-show="pickedColleague && !targetProfileComplete" x-cloak
                                  class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5">
                                 <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
                                 <p class="text-xs text-amber-800">
-                                    <span x-text="selectedColleague?.name"></span>'s department/office isn't set on their profile yet, so we can't route this ticket automatically. Pick someone else, or ask an administrator to complete their profile first.
+                                    Neither <span x-text="selectedColleague?.name"></span>'s profile nor yours has a department and office yet, so this ticket can't be routed. Please ask an administrator to complete one of the two profiles.
                                 </p>
                             </div>
 
@@ -273,6 +304,10 @@
                             @error('description') <p class="text-red-500 text-xs">{{ $message }}</p> @else <span></span> @enderror
                             <p class="text-xs text-gray-300"><span id="char-count">0</span>/2000</p>
                         </div>
+
+                        {{-- Asking for a Zoom meeting? Point them to the meeting calendar instead of a ticket. --}}
+                        @include('meetings.partials.ticket-notice')
+                        @include('tickets.partials.supply-notice')
                     </div>
 
                     {{-- Section: Attachments (several files, with previews) --}}
@@ -394,7 +429,7 @@
                     <div class="flex justify-end gap-3 pt-2 border-t border-gray-100">
                         <a href="{{ session('list_url.tickets', route('tickets.index')) }}" class="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">Cancel</a>
                         <button type="submit" :disabled="!targetProfileComplete"
-                            :title="!targetProfileComplete ? 'Missing department/office for routing — see the note above.' : ''"
+                            :title="!targetProfileComplete ? 'No profile has a department/office to route with — see the note above.' : ''"
                             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                             style="background-color:#1a6b3c;" onmouseover="this.style.backgroundColor='#145530'" onmouseout="this.style.backgroundColor='#1a6b3c'">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>

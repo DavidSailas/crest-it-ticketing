@@ -72,8 +72,8 @@ class NavigationTest extends TestCase
 
         $this->assertStringContainsString('hidden h-full items-stretch gap-0.5 lg:flex', $html);   // links: laptops and up
         $this->assertStringContainsString('lg:hidden', $html);                                      // menu button / panel: below laptops
-        $this->assertStringContainsString('aria-controls="mobile-menu"', $html);
-        $this->assertStringContainsString('id="mobile-menu"', $html);
+        $this->assertStringContainsString('aria-controls="more-sheet"', $html);   // the "More" tab on phones
+        $this->assertStringContainsString('id="more-sheet"', $html);
         // The old breakpoint (640px) is what squeezed ten links into a tablet-sized bar.
         $this->assertStringNotContainsString('hidden space-x-8 sm:-my-px sm:ms-10 sm:flex', $html);
     }

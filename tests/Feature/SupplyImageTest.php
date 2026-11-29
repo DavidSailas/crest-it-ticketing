@@ -32,7 +32,8 @@ class SupplyImageTest extends TestCase
 
     private function staff(): User
     {
-        return User::factory()->create(['role' => 'staff', 'location' => 'CEB', 'department_id' => Department::first()->id]);
+        // A head with no approver of their own: their supply requests become tickets without waiting for approval.
+        return User::factory()->create(['role' => 'staff', 'location' => 'CEB', 'department_id' => Department::first()->id, 'is_department_head' => true]);
     }
 
     private function payload(array $overrides = []): array

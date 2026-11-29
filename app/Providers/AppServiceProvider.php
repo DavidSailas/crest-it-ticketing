@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\Ticket;
+use App\Observers\TicketMeetingObserver;
+use App\Support\MeetingSettings;
 use App\Observers\TicketSupplyObserver;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
@@ -25,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // IT Supplies: take requested stock out automatically when its ticket is Resolved.
         Ticket::observe(TicketSupplyObserver::class);
+
+        // Meetings: accepting a "Meeting Request" ticket confirms the meeting behind it.
+        Ticket::observe(TicketMeetingObserver::class);
+
+        // Meetings: booking rules an admin edited (days, hours, break, notice) override config/meetings.php.
+        MeetingSettings::apply();
 
         // One password policy for the whole app (profile, reset, register and
         // admin-created accounts all use Password::defaults()).

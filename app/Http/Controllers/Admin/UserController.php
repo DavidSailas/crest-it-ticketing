@@ -540,7 +540,7 @@ class UserController extends Controller
             $sheet->setCellValue("B{$row}", $user->username ?? '—');
             $sheet->setCellValue("C{$row}", $user->department->name ?? '—');
             $sheet->setCellValue("D{$row}", $user->position->name ?? '—');
-            $sheet->setCellValue("E{$row}", ucfirst(str_replace('_', ' ', $user->role)));
+            $sheet->setCellValue("E{$row}", $user->role === 'admin' ? 'System Administrator' : ucfirst(str_replace('_', ' ', $user->role)));
             $sheet->setCellValue("F{$row}", $user->branch_name ?? '—');
             $sheet->setCellValue("G{$row}", $user->is_vip ? 'Yes' : 'No');
             $row++;

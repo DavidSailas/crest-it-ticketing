@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | IT Supplies
 |--------------------------------------------------------------------------
-| Staff       — view, and request items (a department head approves it, then it becomes a ticket)
+| Everyone    — view, and REQUEST items (a department head approves it, then it becomes a ticket).
+|               IT Support asks the same way: nothing leaves stock without a request.
+| Rule        — nobody issues their own request: another IT member (or an admin) hands it over.
 | Dept. heads — staff accounts flagged as head; approve or decline every request
-| IT Support  — view, add, edit, adjust stock
+| IT Support  — view, add, edit, stock IN and stock-take counts (stock OUT is admin only)
 | Admin       — everything, including delete
 |
 | Included from routes/web.php with: require __DIR__.'/supplies.php';
@@ -29,12 +31,12 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
 
     // Staff ask for an item. It becomes a ticket for IT Support, and the stock is
     // taken out automatically when that ticket is Resolved.
-    Route::middleware('role:staff')->post('/supplies/{supply}/request', [SupplyRequestController::class, 'store'])
+    Route::middleware('role:staff,it_support,admin')->post('/supplies/{supply}/request', [SupplyRequestController::class, 'store'])
         ->name('supplies.request');
 
     // Department heads approve or decline requests; the requester can withdraw one that is still waiting.
     // (Heads are staff accounts; admins can approve too. The controller double-checks who may approve.)
-    Route::middleware('role:staff,admin')->group(function () {
+    Route::middleware('role:staff,it_support,admin')->group(function () {
         Route::post('/supplies/requests/{supplyRequest}/approve', [SupplyRequestController::class, 'approve'])->name('supplies.requests.approve');
         Route::post('/supplies/requests/{supplyRequest}/decline', [SupplyRequestController::class, 'decline'])->name('supplies.requests.decline');
         Route::post('/supplies/requests/{supplyRequest}/cancel', [SupplyRequestController::class, 'cancel'])->name('supplies.requests.cancel');

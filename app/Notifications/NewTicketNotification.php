@@ -31,7 +31,23 @@ class NewTicketNotification extends AppNotification
             return [];
         }
 
-        return parent::via($notifiable);
+        $channels = parent::via($notifiable);
+
+        // With a shared team inbox, that inbox is where new tickets are emailed. A person's own address only
+        // gets a second copy when they switched "new tickets" email on themselves, and never when their
+        // address IS the team inbox (that is the duplicate you would see in Outlook).
+        $inbox = strtolower(trim((string) config('company.team_inbox')));
+        if ($inbox !== '') {
+            $chose = ($notifiable->email_preferences['new_tickets'] ?? false) === true
+                || ($notifiable->email_preferences['new_tickets'] ?? null) === 1;
+            $sameAddress = strtolower(trim((string) $notifiable->email)) === $inbox;
+
+            if (! $chose || $sameAddress) {
+                $channels = array_values(array_diff($channels, ['mail']));
+            }
+        }
+
+        return $channels;
     }
 
     private function isUrgent(): bool
@@ -45,7 +61,7 @@ class NewTicketNotification extends AppNotification
         $by = $this->ticket->creator?->name ?? 'A user';
         $urgent = $this->ticket->priority === 'critical' ? 'URGENT · ' : '';
 
-        return $this->brandedMail($notifiable, "{$urgent}New ticket {$this->ticket->ticket_number}: {$this->ticket->title}", [
+        $mail = $this->brandedMail($notifiable, "{$urgent}New ticket {$this->ticket->ticket_number}: {$this->ticket->title}", [
             'heading' => $this->ticket->priority === 'critical' ? 'New CRITICAL ticket' : 'New ticket waiting',
             'preheader' => "{$by} submitted {$this->ticket->ticket_number}: {$this->ticket->title}",
             'paragraphs' => ["**{$by}** submitted a new ticket".($this->ticket->location ? " from {$this->ticket->location}." : '.')],
@@ -57,6 +73,9 @@ class NewTicketNotification extends AppNotification
             'outro' => 'Open it and press Accept to take it.',
             'accent' => $this->isUrgent() ? '#dc2626' : '#1a6b3c',
         ]);
+
+        // A fixed header so a mail rule (Outlook or cPanel) can file every new ticket without relying on the subject text.
+        return $mail->withSymfonyMessage(fn ($message) => $message->getHeaders()->addTextHeader('X-ITSM-Event', 'new-ticket'));
     }
 
     public function toArray(object $notifiable): array

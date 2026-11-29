@@ -249,7 +249,7 @@
         @endphp
 
         <form method="GET" action="{{ route('supplies.index') }}" data-live-filter class="bg-white shadow-sm rounded-2xl border border-gray-100 p-4 space-y-4"
-              x-data="{ filters: {{ (count($chips) - (filled(request('search')) ? 1 : 0)) > 0 ? 'true' : 'false' }} }">
+              x-data="{ filters: {{ (count($chips) - (filled(request('search')) ? 1 : 0) - (! empty($locationIsDefault) ? 1 : 0)) > 0 ? 'true' : 'false' }} }">
             <div class="flex items-center gap-2">
             <div class="min-w-0 flex-1">
                 {{-- The icon and the clear (x) button are centred on the INPUT only. They used to sit in a wrapper that also held the hint
@@ -349,7 +349,7 @@
                             @php
                                 $qtyColor = ['ok' => 'text-gray-900', 'low' => 'text-amber-700', 'critical' => 'text-orange-600', 'out' => 'text-rose-600'][$supply->stock_status];
                                 $reserved = $supply->reserved_quantity;
-                                $canRequest = ! $canManage && $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
+                                $canRequest = $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
                                 $detail = collect([$supply->brand, $supply->model_no])->filter()->implode(' · ');
                             @endphp
                             <x-m-card :href="route('supplies.show', $supply)" :label="'View '.$supply->name">
@@ -376,7 +376,8 @@
                                     <a href="{{ route('supplies.show', $supply) }}" class="btn btn-secondary btn-sm flex-1">View</a>
                                     @if($canManage)
                                         <a href="{{ route('supplies.edit', $supply) }}" class="btn btn-soft btn-sm flex-1">Edit</a>
-                                    @elseif($canRequest)
+                                    @endif
+                                    @if($canRequest)
                                         <a href="{{ route('supplies.show', [$supply, 'request' => 1]) }}" class="btn btn-primary btn-sm flex-1">Request</a>
                                     @endif
                                     @if($isAdmin)
@@ -413,7 +414,7 @@
                                     $qtyColor = ['ok' => 'text-gray-900', 'low' => 'text-amber-700', 'critical' => 'text-orange-600', 'out' => 'text-rose-600'][$supply->stock_status];
                                     $reserved = $supply->reserved_quantity;
                                     // Staff can ask for it when some is free and it's kept at their own branch.
-                                    $canRequest = ! $canManage && $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
+                                    $canRequest = $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
                                     $detail = collect([$supply->brand, $supply->model_no])->filter()->implode(' · ');
                                 @endphp
                                 <tr class="asset-row">
@@ -455,7 +456,8 @@
                                         <a href="{{ route('supplies.show', $supply) }}" class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-slate-600 hover:bg-slate-200 font-medium text-xs mr-1.5">View</a>
                                         @if($canManage)
                                             <a href="{{ route('supplies.edit', $supply) }}" class="inline-flex items-center rounded-md soft-green px-2.5 py-1 font-medium text-xs {{ $isAdmin ? 'mr-1.5' : '' }}">Edit</a>
-                                        @elseif($canRequest)
+                                        @endif
+                                    @if($canRequest)
                                             <a href="{{ route('supplies.show', [$supply, 'request' => 1]) }}" class="inline-flex items-center rounded-md px-2.5 py-1 font-semibold text-xs text-white" style="background-color:#1a6b3c;">Request</a>
                                         @endif
                                         @if($isAdmin)

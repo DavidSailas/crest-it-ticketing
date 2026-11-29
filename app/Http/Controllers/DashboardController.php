@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ColleagueDirectory;
 use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\User;
@@ -20,20 +21,8 @@ class DashboardController extends Controller
             // support lives under Chat.
             $departments = Department::orderBy('name')->pluck('name');
 
-            // Mapped the same way TicketController::create() builds this list,
-            // so both paths that render the ticket form stay in sync and the
-            // colleague picker's username never silently goes missing again.
-            $colleagues = User::where('role', 'staff')
-                ->where('id', '!=', $user->id)
-                ->orderBy('name')
-                ->get()
-                ->map(function ($colleague) {
-                    return [
-                        'id' => $colleague->id,
-                        'name' => $colleague->name,
-                        'username' => $colleague->username,
-                    ];
-                });
+            // Same list as /tickets/create (department + office included), built in one place.
+            $colleagues = ColleagueDirectory::for($user);
 
             return view('tickets.create', compact('departments', 'colleagues'));
         }

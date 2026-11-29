@@ -47,8 +47,12 @@ class SupplyRequestController extends Controller
             ->when($isStaff, fn ($q) => $q->where('user_id', $user->id));
 
         // IT Support only sees requests that already became tickets; staff also see the ones still waiting for approval.
+        // (IT Support also sees their own request while it waits for a head, so it never "disappears".)
         $openScope = $isStaff ? 'inProgress' : 'active';
-        $counts['open'] = (clone $query)->{$openScope}()->count();
+        $openOnly = fn ($q) => $isStaff || $user->isAdmin()
+            ? $q->{$openScope}()
+            : $q->where(fn ($w) => $w->active()->orWhere(fn ($m) => $m->inProgress()->where('supply_requests.user_id', $user->id)));
+        $counts['open'] = $openOnly(clone $query)->count();
         $counts['all'] = (clone $query)->count();
 
         if ($filter === 'approval') {
@@ -57,7 +61,7 @@ class SupplyRequestController extends Controller
                 ->oldest();
         } else {
             $listing = $query
-                ->when($filter !== 'all', fn ($q) => $q->{$openScope}())
+                ->when($filter !== 'all', fn ($q) => $openOnly($q))
                 ->latest();
         }
 

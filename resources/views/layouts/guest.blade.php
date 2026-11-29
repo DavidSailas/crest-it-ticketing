@@ -21,6 +21,7 @@
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700,800&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/dark-theme.css') }}?v={{ @filemtime(public_path('css/dark-theme.css')) }}">
 
     <style>
         [x-cloak] { display: none !important; }

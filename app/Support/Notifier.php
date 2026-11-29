@@ -67,13 +67,21 @@ class Notifier
             static::send($ticket->creator, new TicketReceivedNotification($ticket));
         }
 
+        // Every kind of ticket comes through here (normal, meeting request, approved supply request),
+        // so all of them reach the team inbox the same way.
+        // The IT team's personal accounts get the bell; they only get an email copy when a person switched
+        // it on in their profile (see NewTicketNotification::via). This is what stopped the duplicates.
         static::send(
             User::itTeam()->where('id', '!=', $ticket->user_id),
             new NewTicketNotification($ticket)
         );
 
-        // The shared team inbox gets every new ticket too (one place for the whole team to watch).
-        static::sendToAddress(config('company.team_inbox'), new NewTicketNotification($ticket));
+        // The shared team inbox gets every new ticket (one place to watch, and what the Outlook "ITSM" rule moves).
+        // The cache key makes sure one ticket can never be mailed to the same inbox twice, even if this runs twice.
+        $inbox = trim((string) config('company.team_inbox'));
+        if ($inbox !== '' && Cache::add('new-ticket-mail:'.$ticket->id.':'.strtolower($inbox), true, now()->addHour())) {
+            static::sendToAddress($inbox, new NewTicketNotification($ticket));
+        }
     }
 
     /**

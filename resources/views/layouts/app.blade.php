@@ -35,6 +35,7 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <link rel="stylesheet" href="{{ asset('css/dark-theme.css') }}?v={{ @filemtime(public_path('css/dark-theme.css')) }}">
 
         <style>
             /* Live lists: filter / page a table without reloading the page. */

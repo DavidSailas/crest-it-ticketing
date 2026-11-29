@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ColleagueDirectory;
 use App\Http\Requests\StoreTicketRequest;
 use App\Models\ActivityLog;
 use App\Models\Asset;
@@ -275,22 +276,7 @@ class TicketController extends Controller
 
     public function create()
 {
-    $colleagues = User::where('role', 'staff')
-        ->where('id', '!=', auth()->id())
-        ->with('department')
-        ->orderBy('name')
-        ->get()
-        ->map(function ($user) {
-            return [
-                'id' => $user->id,
-                'name' => $user->name,
-                'username' => $user->username,
-                // Whether this colleague's own department/office is set —
-                // used to auto-route a ticket raised on their behalf, and
-                // to warn the requester up front if it isn't.
-                'profile_complete' => filled($user->department?->name) && filled($user->branch_name),
-            ];
-        });
+    $colleagues = ColleagueDirectory::for(auth()->user());
 
     return view('tickets.create', compact('colleagues'));
 }
@@ -298,6 +284,15 @@ class TicketController extends Controller
     public function store(StoreTicketRequest $request)
     {
         $data = $request->validated();
+
+        // Tickets are for fixing problems, not for scheduling meetings. If this reads like a request to set up
+        // a Zoom (or similar) meeting, send the person back with a notice pointing to the meeting calendar —
+        // unless they confirmed it is a real technical problem. (The ticket form shows the same notice live
+        // while typing; this is the safety net.)
+        if (! $request->boolean('confirm_not_meeting')
+            && \App\Models\Meeting::looksLikeMeetingRequest(($data['category'] ?? '').' '.($data['description'] ?? ''))) {
+            return back()->withInput()->with('meeting_notice', true);
+        }
 
         $data['user_id'] = $request->user()->id;
 
@@ -380,7 +375,7 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket)
     {
-        $ticket->load('comments.author', 'creator', 'assignee');
+        $ticket->load('comments.author', 'creator', 'assignee', 'meeting.space', 'meeting.host');
 
         $currentUserId = auth()->id();
         TicketRead::markRead($ticket->id, $currentUserId);
@@ -393,9 +388,29 @@ class TicketController extends Controller
         return view('tickets.show', compact('ticket', 'otherPartyLastReadAt'));
     }
 
+    /**
+     * Separation of duties: an IT member who asked for a supply item can't be the one who accepts, is assigned, or
+     * resolves that same ticket (resolving takes the stock out). Another IT member or an admin does it.
+     */
+    private function ownSupplyRequest(Ticket $ticket, \App\Models\User $acting): bool
+    {
+        return $ticket->category === StoreTicketRequest::SUPPLY_CATEGORY
+            && $ticket->user_id === $acting->id
+            && ! $acting->isAdmin();
+    }
+
+    private function ownSupplyMessage()
+    {
+        return back()->with('error', 'You requested this item yourself, so another IT member (or an admin) has to hand it over. This keeps every item that leaves stock accounted for.');
+    }
+
     public function accept(Request $request, Ticket $ticket)
     {
         abort_unless($request->user()->isItSupport() || $request->user()->isAdmin(), 403);
+
+        if ($this->ownSupplyRequest($ticket, $request->user())) {
+            return $this->ownSupplyMessage();
+        }
 
         // The requester may have withdrawn it while this page was open.
         if ($ticket->isFinished()) {
@@ -450,6 +465,10 @@ class TicketController extends Controller
         ]);
 
         $agent = User::where('id', $validated['assigned_to'])->where('role', 'it_support')->firstOrFail();
+
+        if ($this->ownSupplyRequest($ticket, $agent)) {
+            return back()->with('error', 'That agent requested this item, so someone else has to handle it.');
+        }
 
         $ticket->update([
             'assigned_to' => $agent->id,
@@ -748,6 +767,9 @@ class TicketController extends Controller
 
         $ticket->refresh();
 
+        // A "Meeting Request" ticket takes its meeting with it (frees the Zoom / room slot).
+        \App\Support\MeetingTicketSync::ticketCancelled($ticket, $user, $reason !== '' ? $reason : null);
+
         ActivityLog::record(
             'ticket_cancelled',
             "Cancelled ticket {$ticket->ticket_number}".($reason !== '' ? " (Reason: {$reason})" : ''),
@@ -879,6 +901,10 @@ class TicketController extends Controller
     public function updateStatus(Request $request, Ticket $ticket)
     {
         abort_unless($request->user()->isItSupport() || $request->user()->isAdmin(), 403);
+
+        if ($this->ownSupplyRequest($ticket, $request->user())) {
+            return $this->ownSupplyMessage();
+        }
 
         if (is_null($ticket->assigned_to)) {
             return back()->with('error', 'This ticket must be assigned to an IT agent before its status can be changed.');

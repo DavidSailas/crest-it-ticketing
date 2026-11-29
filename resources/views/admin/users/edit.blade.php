@@ -117,7 +117,7 @@
                                 <select name="role" class="block w-full rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700 bg-white">
                                     <option value="staff" @selected(old('role', $user->role) === 'staff')>Staff</option>
                                     <option value="it_support" @selected(old('role', $user->role) === 'it_support')>IT Support</option>
-                                    <option value="admin" @selected(old('role', $user->role) === 'admin')>Admin</option>
+                                    <option value="admin" @selected(old('role', $user->role) === 'admin')>System Administrator</option>
                                 </select>
                             </div>
 

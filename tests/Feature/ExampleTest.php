@@ -14,6 +14,7 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        // The home page sends people to the dashboard (which asks guests to log in).
+        $response->assertRedirect(route('dashboard'));
     }
 }

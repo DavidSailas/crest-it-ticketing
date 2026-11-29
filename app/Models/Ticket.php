@@ -293,6 +293,12 @@ class Ticket extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** The meeting behind a "Meeting Request" ticket, if this is one. */
+    public function meeting()
+    {
+        return $this->hasOne(Meeting::class);
+    }
+
     public function comments()
     {
         return $this->hasMany(TicketComment::class)->latest();

@@ -29,6 +29,9 @@
             </div>
 
             <div class="min-w-0 xl:col-span-2 xl:col-start-1 xl:row-start-2">
+            @if($ticket->meeting)
+                @include('tickets.partials.meeting-card', ['meeting' => $ticket->meeting])
+            @endif
             <div class="cm-card bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden scroll-mt-6" x-data="ticketComments({
                     ticketId: {{ $ticket->id }},
                     pollUrl: '{{ route('tickets.chat.poll', $ticket) }}',

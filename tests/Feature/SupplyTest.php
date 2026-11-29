@@ -205,12 +205,14 @@ class SupplyTest extends TestCase
     {
         $supply = $this->supply();
         $it = $this->userWithRole('it_support');
+        $admin = $this->userWithRole('admin');
 
         $this->actingAs($it)->post(route('supplies.adjust', $supply), ['type' => 'in', 'quantity' => 5, 'note' => 'Delivery'])
             ->assertRedirect(route('supplies.show', $supply));
         $this->assertSame(15, $supply->fresh()->quantity);
 
-        $this->actingAs($it)->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 3])
+        // Taking stock out by hand is an admin write-off with a reason; IT asks through a request instead.
+        $this->actingAs($admin)->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 3, 'note' => 'Damaged'])
             ->assertRedirect();
         $this->assertSame(12, $supply->fresh()->quantity);
 
@@ -218,12 +220,35 @@ class SupplyTest extends TestCase
         $this->assertDatabaseHas('supply_movements', ['supply_id' => $supply->id, 'type' => 'out', 'change' => -3, 'balance_after' => 12]);
     }
 
+    public function test_it_support_cannot_take_stock_out_by_hand(): void
+    {
+        $supply = $this->supply();
+
+        $this->actingAs($this->userWithRole('it_support'))
+            ->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 1, 'note' => 'I just need one'])
+            ->assertForbidden();
+
+        $this->assertSame(10, $supply->fresh()->quantity);
+        $this->assertDatabaseCount('supply_movements', 0);
+    }
+
+    public function test_an_admin_write_off_needs_a_reason(): void
+    {
+        $supply = $this->supply();
+
+        $this->actingAs($this->userWithRole('admin'))
+            ->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 1])
+            ->assertSessionHasErrorsIn('adjust', 'note');
+
+        $this->assertSame(10, $supply->fresh()->quantity);
+    }
+
     public function test_you_cannot_take_out_more_than_is_in_stock(): void
     {
         $supply = $this->supply(['quantity' => 2]);
 
-        $this->actingAs($this->userWithRole('it_support'))
-            ->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 3])
+        $this->actingAs($this->userWithRole('admin'))
+            ->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 3, 'note' => 'Lost'])
             ->assertSessionHasErrorsIn('adjust', 'quantity');
 
         $this->assertSame(2, $supply->fresh()->quantity);
@@ -398,10 +423,10 @@ class SupplyTest extends TestCase
     public function test_a_failed_adjustment_shows_the_error_in_the_dialog(): void
     {
         $supply = $this->supply(['quantity' => 1]);
-        $it = $this->userWithRole('it_support');
+        $it = $this->userWithRole('admin');
 
         $this->actingAs($it)->from(route('supplies.show', $supply))
-            ->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 5])
+            ->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 5, 'note' => 'Lost'])
             ->assertRedirect(route('supplies.show', $supply));
 
         $this->actingAs($it)->get(route('supplies.show', $supply))->assertSee("Only 1 cartridge in stock");

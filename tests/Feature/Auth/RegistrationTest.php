@@ -21,8 +21,8 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'username' => 'test_user',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Password-123!',
+            'password_confirmation' => 'Password-123!',
         ]);
 
         $this->assertAuthenticated();

@@ -18,12 +18,17 @@ class SupplyRequestTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * A staff account whose requests need no approval (a department head with no approver of their own),
+     * so a request turns into a ticket straight away. The approval step has its own tests further down.
+     */
     private function staff(array $overrides = []): User
     {
         return User::factory()->create($overrides + [
             'role' => 'staff',
             'department_id' => Department::first()->id,
             'location' => 'CEB',
+            'is_department_head' => true,
         ]);
     }
 
@@ -163,13 +168,54 @@ class SupplyRequestTest extends TestCase
         $this->assertDatabaseCount('tickets', 0);
     }
 
-    public function test_only_staff_can_use_the_request_button(): void
+    public function test_it_support_request_like_everyone_else_and_wait_for_approval(): void
     {
         $supply = $this->supply();
+        $it = User::factory()->create(['role' => 'it_support', 'location' => 'CEB', 'department_id' => Department::first()->id]);
 
-        $this->ask($this->it(), $supply)->assertForbidden();
-        $this->ask(User::factory()->create(['role' => 'admin']), $supply)->assertForbidden();
+        $this->ask($it, $supply)->assertRedirect(route('supplies.requests', ['show' => 'open']));
+
+        // Nothing is reserved or issued until a head approves it.
+        $this->assertDatabaseHas('supply_requests', ['user_id' => $it->id, 'status' => 'for_approval']);
         $this->assertDatabaseCount('tickets', 0);
+        $this->assertSame(10, $supply->fresh()->quantity);
+
+        // …and IT can still see their own request while it waits.
+        $this->actingAs($it)->get(route('supplies.requests'))->assertOk()->assertSee('Brother TN-2380');
+    }
+
+    public function test_nobody_can_issue_their_own_request(): void
+    {
+        $supply = $this->supply();
+        $it = User::factory()->create(['role' => 'it_support', 'location' => 'CEB', 'department_id' => Department::first()->id, 'is_department_head' => true]);
+
+        $this->ask($it, $supply)->assertRedirect();
+        $ticket = Ticket::firstOrFail();
+
+        // The requester can't accept, take or resolve it…
+        $this->actingAs($it)->post(route('tickets.accept', $ticket))->assertSessionHas('error');
+        $ticket->update(['assigned_to' => $it->id, 'status' => 'in_progress']);
+        $this->actingAs($it)->patch(route('tickets.status', $ticket), ['status' => 'resolved', 'solution' => 'Took it'])->assertSessionHas('error');
+        $this->assertSame('in_progress', $ticket->fresh()->status);
+        $this->assertSame(10, $supply->fresh()->quantity);
+
+        // …another IT member can, and then the stock comes out.
+        $other = $this->it();
+        $ticket->update(['assigned_to' => $other->id]);
+        $this->actingAs($other)->patch(route('tickets.status', $ticket), ['status' => 'resolved', 'solution' => 'Handed over'])->assertSessionHasNoErrors();
+        $this->assertSame(8, $supply->fresh()->quantity);
+    }
+
+    public function test_it_support_cannot_be_assigned_their_own_request(): void
+    {
+        $supply = $this->supply();
+        $it = User::factory()->create(['role' => 'it_support', 'location' => 'CEB', 'department_id' => Department::first()->id, 'is_department_head' => true]);
+        $this->ask($it, $supply);
+        $ticket = Ticket::firstOrFail();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->patch(route('tickets.assign', $ticket), ['assigned_to' => $it->id])->assertSessionHas('error');
+        $this->assertNull($ticket->fresh()->assigned_to);
     }
 
     /* ---------- Stock comes out automatically on Resolved ---------- */
@@ -288,12 +334,13 @@ class SupplyRequestTest extends TestCase
         $supply = $this->supply(['quantity' => 5]);
         $this->ask($this->staff(), $supply, ['quantity' => 3]);
 
-        // 5 on hand, 3 promised -> only 2 are free to take out.
-        $this->actingAs($this->it())->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 3])
+        // 5 on hand, 3 promised -> only 2 are free to write off (admin only, with a reason).
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 3, 'note' => 'Damaged'])
             ->assertSessionHasErrorsIn('adjust', 'quantity');
         $this->assertSame(5, $supply->fresh()->quantity);
 
-        $this->actingAs($this->it())->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 2])
+        $this->actingAs($admin)->post(route('supplies.adjust', $supply), ['type' => 'out', 'quantity' => 2, 'note' => 'Damaged'])
             ->assertSessionHasNoErrors();
         $this->assertSame(3, $supply->fresh()->quantity);
     }
@@ -351,12 +398,15 @@ class SupplyRequestTest extends TestCase
             ->assertOk()->assertDontSee('Request this item');
     }
 
-    public function test_it_support_do_not_get_a_request_button(): void
+    public function test_it_support_get_a_request_button_but_no_stock_out(): void
     {
         $supply = $this->supply();
 
         $this->actingAs($this->it())->get(route('supplies.show', $supply))
-            ->assertOk()->assertDontSee('Request this item')->assertSee('Stock In');
+            ->assertOk()->assertSee('Request this item')->assertSee('Stock In')->assertDontSee('Stock Out');
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('supplies.show', $supply))
+            ->assertOk()->assertSee('Stock Out');
     }
 
     public function test_after_requesting_the_item_page_points_to_the_ticket(): void
@@ -425,5 +475,36 @@ class SupplyRequestTest extends TestCase
         $this->ask($this->staff(), $supply, ['quantity' => 3]);
 
         $this->actingAs($this->it())->get(route('supplies.index'))->assertSee('3 reserved');
+    }
+
+    /* ---------- Approval by a department head ---------- */
+
+    public function test_a_request_that_needs_approval_waits_and_reserves_nothing(): void
+    {
+        $this->staff();                                              // the department head who will be asked
+        $requester = $this->staff(['is_department_head' => false]);
+        $supply = $this->supply();
+
+        $this->ask($requester, $supply)->assertRedirect();
+
+        $this->assertDatabaseCount('tickets', 0);
+        $this->assertDatabaseHas('supply_requests', ['user_id' => $requester->id, 'status' => 'for_approval', 'ticket_id' => null]);
+        $this->assertSame(0, $supply->fresh()->reserved_quantity);
+    }
+
+    public function test_approving_a_request_creates_the_ticket_and_reserves_the_stock(): void
+    {
+        $head = $this->staff();
+        $requester = $this->staff(['is_department_head' => false]);
+        $supply = $this->supply();
+        $this->ask($requester, $supply);
+        $supplyRequest = SupplyRequest::firstOrFail();
+
+        $this->actingAs($head)->post(route('supplies.requests.approve', $supplyRequest))->assertSessionHasNoErrors();
+
+        $ticket = Ticket::firstOrFail();
+        $this->assertSame($requester->id, $ticket->user_id);
+        $this->assertDatabaseHas('supply_requests', ['id' => $supplyRequest->id, 'status' => 'pending', 'ticket_id' => $ticket->id, 'approved_by' => $head->id]);
+        $this->assertSame(2, $supply->fresh()->reserved_quantity);
     }
 }

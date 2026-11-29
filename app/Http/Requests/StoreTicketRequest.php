@@ -27,6 +27,8 @@ class StoreTicketRequest extends FormRequest
         // Created by the IT Supplies "Request" button, never picked on the ticket form.
         // Listed here so IT Support can still edit these tickets and reports include them.
         'IT Supplies Request',
+        // Created by the Meetings calendar when someone books Zoom or a room; never picked on the ticket form.
+        'Meeting Request',
     ];
 
     public const SUPPLY_CATEGORY = 'IT Supplies Request';
@@ -66,11 +68,19 @@ class StoreTicketRequest extends FormRequest
             }
         }
 
+        $department = $target?->department?->name;
+        $location = $target?->location ? trim($target->branch_name.' Office') : null;
+
+        // Raised for a colleague whose profile is incomplete? Fill each missing part from the
+        // submitter's own profile, so the ticket still goes through instead of being refused.
+        if ($target && $submitter && $target->isNot($submitter)) {
+            $department = $department ?: $submitter->department?->name;
+            $location = $location ?: ($submitter->location ? trim($submitter->branch_name.' Office') : null);
+        }
+
         $this->merge([
-            'department' => $target?->department?->name,
-            'location' => $target?->location
-                ? trim($target->branch_name.' Office')
-                : null,
+            'department' => $department,
+            'location' => $location,
         ]);
     }
 
@@ -114,13 +124,13 @@ class StoreTicketRequest extends FormRequest
             'attachments.*.mimes' => 'Only JPG, PNG, GIF, WebP, PDF, Word, Excel or ZIP files can be attached.',
             'attachments.*.uploaded' => 'A file could not be uploaded — it may be larger than this server allows. Try fewer or smaller files.',
             'department.required' => $forColleague
-                ? "That colleague's department isn't set on their profile yet, so this ticket can't be routed automatically. Pick someone else, or ask an administrator to update their profile."
+                ? "Neither that colleague's profile nor yours has a department set, so this ticket can't be routed. Please ask an administrator to update a profile."
                 : "Your account doesn't have a department set yet. Please ask an administrator to update your profile before submitting a ticket.",
             'department.exists' => $forColleague
                 ? "That colleague's department could not be matched — please ask an administrator to check their profile."
                 : "Your profile's department could not be matched — please ask an administrator to check it.",
             'location.required' => $forColleague
-                ? "That colleague's branch/office isn't set on their profile yet, so this ticket can't be routed automatically. Pick someone else, or ask an administrator to update their profile."
+                ? "Neither that colleague's profile nor yours has a branch/office set, so this ticket can't be routed. Please ask an administrator to update a profile."
                 : "Your account doesn't have a branch/office set yet. Please ask an administrator to update your profile before submitting a ticket.",
         ];
     }

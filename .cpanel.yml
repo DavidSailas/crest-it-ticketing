@@ -1,0 +1,10 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/stetru/itsm.jmsoneit.com/
+    - /bin/rsync -avz --exclude '.git' --exclude '.cpanel.yml' --exclude '.env' --exclude 'storage/' ./ $DEPLOYPATH
+    # After pulling, clear Laravel's cached views/config so the new design shows straight away.
+    # Change the php path if your server uses a different version (Select PHP Version shows it).
+    - cd $DEPLOYPATH && /opt/cpanel/ea-php84/root/usr/bin/php artisan optimize:clear
+    # Uncomment if a release adds database changes:
+    # - cd $DEPLOYPATH && /opt/cpanel/ea-php84/root/usr/bin/php artisan migrate --force

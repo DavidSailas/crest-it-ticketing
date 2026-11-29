@@ -676,7 +676,7 @@ class ReportController extends Controller
             ]),
 
             'usersByRole' => $this->labelPieData($usersByRole, [
-                'staff' => 'Staff', 'it_support' => 'IT Support', 'admin' => 'Admin',
+                'staff' => 'Staff', 'it_support' => 'IT Support', 'admin' => 'System Administrator',
             ], [
                 'staff' => '#6366f1', 'it_support' => '#1a6b3c', 'admin' => '#b45309',
             ]),

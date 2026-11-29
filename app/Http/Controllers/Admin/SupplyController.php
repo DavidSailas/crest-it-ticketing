@@ -202,18 +202,24 @@ class SupplyController extends Controller
     public function adjust(Request $request, Supply $supply)
     {
         $isCount = $request->input('type') === 'count';
+        $isOut = $request->input('type') === 'out';
+
+        // Taking items out is never done by hand by IT Support: they ask through a request like everyone else, and the
+        // stock comes out automatically when another IT member resolves it. Only an admin can write stock off
+        // (damaged, lost, expired), and must say why.
+        abort_if($isOut && ! auth()->user()->isAdmin(), 403, 'Stock can only be taken out through a request. Ask for the item with “Request this item”.');
 
         $data = $request->validateWithBag('adjust', [
             'type' => ['required', Rule::in(['in', 'out', 'count'])],
             'quantity' => ['required', 'integer', 'max:1000000', $isCount ? 'min:0' : 'min:1'],
-            'note' => [$isCount ? 'required' : 'nullable', 'string', 'max:255'],
+            'note' => [($isCount || $isOut) ? 'required' : 'nullable', 'string', 'max:255'],
         ], [
             'type.required' => 'Choose what happened to the stock.',
             'quantity.required' => 'Enter a quantity.',
             'quantity.integer' => 'Quantity must be a whole number.',
             'quantity.min' => $isCount ? 'The counted quantity can\'t be negative.' : 'Quantity must be at least 1.',
             'quantity.max' => 'That quantity is too large.',
-            'note.required' => 'Add a short reason for the count correction.',
+            'note.required' => $isOut ? 'Add the reason for writing this stock off (damaged, lost, expired…).' : 'Add a short reason for the count correction.',
         ]);
 
         try {

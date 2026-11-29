@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementContro
 use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\MeetingSettingController;
+use App\Http\Controllers\Admin\MeetingSpaceController;
 use App\Http\Controllers\Admin\PositionController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\UserController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItPolicyController;
+use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SupportChatController;
@@ -128,6 +131,16 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
     // Profile picture
     Route::patch('/profile/avatar', [AvatarController::class, 'update'])->name('profile.avatar.update');
     Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('profile.avatar.destroy');
+
+    // Meetings — book a time slot on the calendar instead of raising a ticket
+    Route::get('/meetings', [MeetingController::class, 'index'])->name('meetings.index');
+    Route::get('/meetings/slots', [MeetingController::class, 'slots'])->name('meetings.slots');
+    Route::post('/meetings', [MeetingController::class, 'store'])->name('meetings.store');
+    Route::get('/meetings/{meeting}/calendar.ics', [MeetingController::class, 'ics'])->name('meetings.ics');
+    Route::patch('/meetings/{meeting}/reschedule', [MeetingController::class, 'reschedule'])->name('meetings.reschedule');
+    Route::patch('/meetings/{meeting}/cancel', [MeetingController::class, 'cancel'])->name('meetings.cancel');
+    Route::patch('/meetings/{meeting}/finish', [MeetingController::class, 'finish'])->name('meetings.finish');
+    Route::patch('/meetings/{meeting}/decide', [MeetingController::class, 'decide'])->name('meetings.decide');
 
     // Tickets — available to all logged-in roles, scoped inside the controller
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
@@ -294,6 +307,18 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
         Route::post('/branches', [BranchController::class, 'store'])->name('branches.store');
         Route::put('/branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
         Route::delete('/branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
+
+        // Meeting spaces — Zoom and the rooms staff can book (add a room here, it appears on the calendar)
+        Route::get('/meeting-spaces', [MeetingSpaceController::class, 'index'])->name('meeting-spaces.index');
+        Route::post('/meeting-spaces', [MeetingSpaceController::class, 'store'])->name('meeting-spaces.store');
+        Route::put('/meeting-spaces/{meetingSpace}', [MeetingSpaceController::class, 'update'])->name('meeting-spaces.update');
+        Route::patch('/meeting-spaces/{meetingSpace}/toggle', [MeetingSpaceController::class, 'toggle'])->name('meeting-spaces.toggle');
+        Route::delete('/meeting-spaces/{meetingSpace}', [MeetingSpaceController::class, 'destroy'])->name('meeting-spaces.destroy');
+
+        // Meeting hours — working days, office hours, overtime window, break, notice, meeting lengths
+        Route::get('/meeting-settings', [MeetingSettingController::class, 'edit'])->name('meeting-settings.edit');
+        Route::put('/meeting-settings', [MeetingSettingController::class, 'update'])->name('meeting-settings.update');
+        Route::delete('/meeting-settings', [MeetingSettingController::class, 'reset'])->name('meeting-settings.reset');
 
         Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
         Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');

@@ -50,8 +50,19 @@
                 · {{ $ticket->created_at->format('M j, Y g:i A') }} ({{ $ticket->created_at->diffForHumans() }})
             </p>
 
-            <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Description</h4>
-            <p class="text-[15px] text-gray-800 leading-relaxed break-words whitespace-pre-line">{{ $ticket->description }}</p>
+            @if($ticket->meeting)
+                {{-- A meeting ticket: the full details (when, where, people, link) are in the Meeting card, so the raw text is not repeated here. --}}
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Request</h4>
+                <p class="text-[15px] text-gray-800 leading-relaxed break-words">
+                    Meeting booked on the calendar:
+                    <span class="font-semibold">{{ $ticket->meeting->subject }}</span>,
+                    {{ $ticket->meeting->whenLabel() }}.
+                    <span class="block mt-1 text-sm text-gray-500">The full details and the join link are in the Meeting card below.</span>
+                </p>
+            @else
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Description</h4>
+                <p class="text-[15px] text-gray-800 leading-relaxed break-words whitespace-pre-line">{{ $ticket->description }}</p>
+            @endif
 
             @include('tickets.partials.vendor-info', ['ticket' => $ticket])
 

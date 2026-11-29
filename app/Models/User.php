@@ -181,6 +181,11 @@ class User extends Authenticatable
             'hint' => 'Tickets assigned to you, a teammate joining your ticket, and requesters confirming a fix.',
             'for' => ['it_support', 'admin'],
         ],
+        'meetings' => [
+            'label' => 'Meeting bookings',
+            'hint' => 'Meeting requests that need your answer, and whether yours was confirmed, declined, moved or cancelled.',
+            'for' => ['staff', 'it_support', 'admin'],
+        ],
         'new_tickets' => [
             'label' => 'New tickets submitted',
             'hint' => 'An alert whenever a new ticket arrives, so nothing waits unnoticed.',
