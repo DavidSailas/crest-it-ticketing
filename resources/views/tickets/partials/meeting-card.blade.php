@@ -24,9 +24,8 @@
     elseif ($upcoming) { $countdown = 'Starts '.$meeting->starts_at->diffForHumans(); }
     else { $countdown = 'Ended '.$meeting->ends_at->diffForHumans(); }
 
-    $people = filled($meeting->attendees)
-        ? collect(preg_split('/[,;\n]+/', (string) $meeting->attendees, -1, PREG_SPLIT_NO_EMPTY))->map(fn ($p) => trim($p))->filter()->take(12)->values()
-        : collect();
+    // "attendees" is a head-count (how many people), not a list of names.
+    $headcount = (int) $meeting->attendees;
 
     $where = $meeting->platformLabel();
     $whereSub = ($space && filled($space->location) && ! $space->isVirtual()) ? $space->location : null;
@@ -165,10 +164,10 @@
                     <div><dt>Requested by</dt><dd>{{ $meeting->requester->name }}</dd></div>
                 </div>
             @endif
-            @if($people->isNotEmpty())
+            @if($headcount > 0)
                 <div class="tm__fact">
                     <span class="tm__ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0114 0M16 4.5a3.5 3.5 0 010 7M22 20a7 7 0 00-4-6.3"/></svg></span>
-                    <div><dt>People ({{ $people->count() }})</dt><dd><span class="tm__chips">@foreach($people as $p)<span>{{ $p }}</span>@endforeach</span></dd></div>
+                    <div><dt>Attendees</dt><dd>{{ $headcount }} {{ $headcount === 1 ? 'person' : 'people' }}@if($space && ! $space->isVirtual() && $space->capacity)<small>{{ $space->name }} seats {{ $space->capacity }}</small>@endif</dd></div>
                 </div>
             @endif
             @if($meeting->online_type || $meeting->with_zoom)
