@@ -16,9 +16,9 @@
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('reports.export', $exportParams + ['format' => 'excel']) }}"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 transition">Excel</a>
+               class="btn btn-secondary btn-sm">Excel</a>
             <a href="{{ route('reports.export', $exportParams + ['format' => 'pdf']) }}"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white shadow-sm hover:opacity-90 transition" style="background-color:#1a6b3c;">PDF</a>
+               class="btn btn-primary btn-sm">PDF</a>
         </div>
     </div>
 

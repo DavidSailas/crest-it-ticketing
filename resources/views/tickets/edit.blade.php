@@ -299,13 +299,12 @@
 
                 <div class="px-5 py-4 bg-gray-50 border-t border-gray-100 space-y-2.5">
                     <button type="submit" :disabled="!dirty || saving"
-                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-                            style="background-color:#1a6b3c;">
+                            class="btn btn-primary w-full">
                         <svg x-show="saving" x-cloak class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
                         <span x-text="saving ? 'Saving…' : 'Save changes'"></span>
                     </button>
                     <a href="{{ route('tickets.show', $ticket) }}"
-                       class="w-full inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition">Cancel</a>
+                       class="btn btn-secondary w-full">Cancel</a>
                     <p class="text-xs text-gray-400 text-center pt-1">
                         To assign an agent or close the ticket, use the
                         <a href="{{ route('tickets.show', $ticket) }}" class="text-green-700 hover:underline">ticket page</a>.

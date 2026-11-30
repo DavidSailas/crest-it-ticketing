@@ -77,7 +77,7 @@
                   onsubmit="return confirm('Mark this as returned by the vendor? The ticket goes back to In Progress and the requester is told.');">
                 @csrf
                 @method('PATCH')
-                <button type="submit" class="inline-flex items-center rounded-lg border border-orange-300 bg-white px-3.5 py-2 text-sm font-medium text-orange-800 shadow-sm hover:bg-orange-50">
+                <button type="submit" class="btn btn-secondary">
                     Vendor returned it
                 </button>
             </form>

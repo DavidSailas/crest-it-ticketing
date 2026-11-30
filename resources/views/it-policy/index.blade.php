@@ -51,13 +51,12 @@
             </div>
             <div class="flex items-center gap-2 print:hidden">
                 <button type="button" onclick="window.print()"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700 transition">
+                    class="btn btn-secondary">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons['printer'] }}"/></svg>
                     Print
                 </button>
                 <a href="{{ route('it-policy.download') }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-white text-sm font-semibold shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-green-700 transition"
-                    style="background-color:#1a6b3c;">
+                    class="btn btn-primary">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons['download'] }}"/></svg>
                     Download PDF
                 </a>
@@ -248,7 +247,7 @@
 
                                 @if(!empty($section['cta']))
                                     <a href="{{ route('tickets.create') }}"
-                                       class="mt-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-sm font-medium text-green-800 border-green-200 bg-green-50 hover:bg-green-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700 transition print:hidden">
+                                       class="btn btn-soft mt-4 print:hidden">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons['alert'] }}"/></svg>
                                         Report an issue to IT
                                     </a>
@@ -263,7 +262,7 @@
                     <p class="text-sm font-medium text-gray-700">Nothing in the policy matches your search.</p>
                     <p class="text-sm text-gray-500 mt-1">Try a different word, such as &ldquo;password&rdquo;, &ldquo;backup&rdquo; or &ldquo;software&rdquo;.</p>
                     <button type="button" @click="query = ''"
-                        class="mt-4 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700 transition">
+                        class="btn btn-secondary mt-4">
                         Clear search
                     </button>
                 </div>
@@ -291,8 +290,7 @@
 
                         <div class="mt-5 pt-5 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 print:hidden">
                             <a href="{{ route('it-policy.download') }}"
-                               class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-white text-sm font-semibold shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-green-700 transition"
-                               style="background-color:#1a6b3c;">
+                               class="btn btn-primary">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons['download'] }}"/></svg>
                                 Download PDF with the form
                             </a>

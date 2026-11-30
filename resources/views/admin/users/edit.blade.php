@@ -165,8 +165,8 @@
                     </label>
 
                     <div class="flex justify-end gap-3 pt-2 border-t border-gray-100">
-                        <a href="{{ session('list_url.users', route('admin.users.index')) }}" class="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">Cancel</a>
-                        <button type="submit" class="px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm hover:opacity-90 transition" style="background-color:#1a6b3c;">Save Changes</button>
+                        <a href="{{ session('list_url.users', route('admin.users.index')) }}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
                     </div>
                 </form>
             </div>
@@ -392,7 +392,7 @@
                                     <span class="font-mono font-semibold text-gray-600 bg-white border border-gray-200 rounded px-1.5 py-0.5"
                                           x-text="company + '-' + location + '-' + (deptCodes[department] ?? '???') + '-' + type + '-' + (sequence ? String(sequence).padStart(3, '0') : 'XXX')"></span>
                                 </p>
-                                <button type="submit" class="px-4 py-2 rounded-lg text-white text-sm font-semibold shadow-sm hover:opacity-90 transition" style="background-color:#1a6b3c;">Assign Asset</button>
+                                <button type="submit" class="btn btn-primary">Assign Asset</button>
                             </div>
                         </form>
                     </div>

@@ -44,14 +44,32 @@ class MeetingController extends Controller
 
         // Staff see their own meetings in full, and everybody else's only as "Booked",
         // so they can tell whether a time in Zoom or a room is free.
+        $usable = collect();
+        $zoom = MeetingSpace::zoom();
         if (! $manager) {
             $usable = MeetingSpace::active()->bookableBy($user)->pluck('id');
+            // Zoom accounts are shared by every branch, so a meeting in ANY room that has Zoom added also has to
+            // show as "Zoom in use", even when staff cannot book that room themselves.
             $query->where(fn ($q) => $q->where('user_id', $user->id)
-                ->orWhere(fn ($other) => $other->whereIn('status', Meeting::ACTIVE)->whereIn('space_id', $usable)));
+                ->orWhere(fn ($other) => $other->whereIn('status', Meeting::ACTIVE)->whereIn('space_id', $usable))
+                ->orWhere(fn ($z) => $z->whereIn('status', Meeting::ACTIVE)->where('with_zoom', true)));
         }
 
         $meetings = $query->get()
-            ->map(fn (Meeting $m) => ($manager || $m->user_id === $user->id) ? $m->toCalendarArray($user) : $m->toAnonArray($user))
+            ->map(function (Meeting $m) use ($manager, $user, $usable, $zoom) {
+                if ($manager || $m->user_id === $user->id) {
+                    return $m->toCalendarArray($user);
+                }
+                $anon = $m->toAnonArray($user);
+                // A room this person cannot book: show only that Zoom is taken, never which room or who.
+                if ($zoom && ! $usable->contains($m->space_id)) {
+                    $anon['space_id'] = $zoom->id;
+                    $anon['space_color'] = $zoom->color ?: '#1a6b3c';
+                    $anon['platform_label'] = 'Zoom';
+                }
+
+                return $anon;
+            })
             ->values();
 
         $config = [
@@ -125,6 +143,8 @@ class MeetingController extends Controller
             'working_day' => MeetingScheduler::dayWindow($date) !== null,
             'slots' => $slots,
             'busy' => MeetingScheduler::busyBlocks($date, $space, $this->isManager($user), $exclude),
+            // When Zoom is added, who has it that day (room meetings with Zoom count too), so a clash is explained.
+            'zoom_busy' => ($withZoom && MeetingSpace::zoom()) ? MeetingScheduler::busyBlocks($date, MeetingSpace::zoom(), $this->isManager($user), $exclude) : [],
             // Only worked out when this day is full: where else / when else can they go?
             'next_free' => ($slots && ! $anyFree) ? MeetingScheduler::nextFree($date, $space, $user->id, $exclude, 21, $withZoom) : null,
             'alternatives' => ($slots && ! $anyFree && ! $exclude) ? MeetingScheduler::alternatives($date, $space, $user->id, $withZoom) : [],

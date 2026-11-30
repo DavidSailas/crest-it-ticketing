@@ -124,7 +124,7 @@
 
                         <div class="flex flex-col gap-3 border-t border-gray-100 bg-gray-50/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                             <p class="text-xs text-gray-500">Only ticked rows are saved. A row marked “Waiting” (added by the person, not confirmed yet) is confirmed for them when you save it. Clearing a box and saving removes the address.</p>
-                            <button type="submit" class="inline-flex justify-center rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-sm" style="background-color:#1a6b3c;">Save ticked addresses</button>
+                            <button type="submit" class="btn btn-primary">Save ticked addresses</button>
                         </div>
                     </form>
 

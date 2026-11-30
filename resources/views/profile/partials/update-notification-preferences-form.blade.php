@@ -78,7 +78,7 @@
         </fieldset>
 
         <div class="flex items-center gap-3">
-            <button type="submit" class="inline-flex items-center rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-sm" style="background-color:#1a6b3c;">Save notification settings</button>
+            <button type="submit" class="btn btn-primary">Save notification settings</button>
         </div>
     </form>
 

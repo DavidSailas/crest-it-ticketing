@@ -12,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -191,6 +192,115 @@ class UserController extends Controller
         return view('admin.users.show', compact(
             'user', 'assets', 'submittedTickets', 'submittedCounts', 'handledTickets', 'handledCounts'
         ));
+    }
+
+    /**
+     * Everything an IT engineer has handled, searchable. This is the team's memory: when a problem comes back,
+     * search the engineer who solved something like it and read how it was resolved (the solution note).
+     * IT Support and Admin only: opening other people's tickets is already limited to them.
+     */
+    public function handledTickets(Request $request, User $user)
+    {
+        $viewer = $request->user();
+        abort_unless($viewer->isItSupport() || $viewer->isAdmin(), 403);
+        abort_unless(in_array($user->role, ['it_support', 'admin'], true), 404);
+        // The directory never exposes admin accounts to IT Support.
+        abort_if($user->role === 'admin' && ! $viewer->isAdmin(), 404);
+
+        $groups = [
+            'all' => ['label' => 'All', 'statuses' => null],
+            'solved' => ['label' => 'Solved', 'statuses' => ['resolved', 'closed']],
+            'in_progress' => ['label' => 'In progress', 'statuses' => ['in_progress']],
+            'pending' => ['label' => 'Pending', 'statuses' => ['pending', 'pending_backend', 'pending_vendor']],
+        ];
+
+        $q = trim((string) $request->query('q', ''));
+        $group = (string) $request->query('status', 'all');
+        $group = array_key_exists($group, $groups) ? $group : 'all';
+        $category = trim((string) $request->query('category', ''));
+        $priority = (string) $request->query('priority', '');
+        $from = trim((string) $request->query('from', ''));
+        $to = trim((string) $request->query('to', ''));
+        $sort = $request->query('sort') === 'oldest' ? 'oldest' : 'newest';
+        $validDate = fn (string $d) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false;
+
+        $base = Ticket::where('assigned_to', $user->id)->where('status', '!=', 'cancelled');
+
+        // Tab counts always reflect the engineer's whole history, not the current search.
+        $tabCounts = [];
+        foreach ($groups as $key => $g) {
+            $count = (clone $base);
+            if ($g['statuses']) {
+                $count->whereIn('status', $g['statuses']);
+            }
+            $tabCounts[$key] = $count->count();
+        }
+
+        $categoryCounts = (clone $base)->whereNotNull('category')
+            ->select('category', DB::raw('count(*) as total'))
+            ->groupBy('category')->orderByDesc('total')->pluck('total', 'category');
+
+        $query = (clone $base)->with('creator:id,name');
+
+        if ($groups[$group]['statuses']) {
+            $query->whereIn('status', $groups[$group]['statuses']);
+        }
+        if ($category !== '' && $categoryCounts->has($category)) {
+            $query->where('category', $category);
+        }
+        if (in_array($priority, ['low', 'medium', 'high', 'critical'], true)) {
+            $query->where('priority', $priority);
+        }
+        if ($from !== '' && $validDate($from)) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to !== '' && $validDate($to)) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+
+        if ($q !== '') {
+            $like = '%'.addcslashes($q, '\\%_').'%';
+            $ticketId = preg_match('/^(inc)?0*(\d+)$/i', $q, $m) ? (int) $m[2] : null;
+
+            // Every word has to match somewhere, so "printer jam" finds tickets mentioning both.
+            $words = array_slice(preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY), 0, 6);
+            $query->where(function ($outer) use ($words, $ticketId, $like) {
+                $outer->where(function ($all) use ($words) {
+                    foreach ($words as $w) {
+                        $wl = '%'.addcslashes($w, '\\%_').'%';
+                        $all->where(function ($one) use ($wl) {
+                            $one->where('title', 'like', $wl)
+                                ->orWhere('description', 'like', $wl)
+                                ->orWhere('solution', 'like', $wl)
+                                ->orWhere('category', 'like', $wl)
+                                ->orWhere('subcategory', 'like', $wl)
+                                ->orWhere('department', 'like', $wl)
+                                ->orWhereHas('creator', fn ($c) => $c->where('name', 'like', $wl))
+                                ->orWhereHas('comments', fn ($c) => $c->where('body', 'like', $wl));
+                        });
+                    }
+                });
+                if ($ticketId !== null) {
+                    $outer->orWhere('id', $ticketId);
+                }
+            });
+        }
+
+        $tickets = $query->orderBy('created_at', $sort === 'oldest' ? 'asc' : 'desc')
+            ->paginate(15)->withQueryString();
+
+        $filtersOn = $q !== '' || $category !== '' || $priority !== '' || $from !== '' || $to !== '' || $group !== 'all';
+
+        return view('admin.users.handled-tickets', [
+            'user' => $user,
+            'tickets' => $tickets,
+            'groups' => $groups,
+            'tabCounts' => $tabCounts,
+            'categoryCounts' => $categoryCounts,
+            'q' => $q, 'group' => $group, 'category' => $category, 'priority' => $priority,
+            'from' => $from, 'to' => $to, 'sort' => $sort, 'filtersOn' => $filtersOn,
+            'backUrl' => $viewer->isAdmin() ? route('admin.users.show', $user) : route('users.directory.show', $user),
+        ]);
     }
 
     public function edit(User $user)

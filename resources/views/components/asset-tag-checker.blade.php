@@ -72,8 +72,7 @@
                         <div class="mt-2.5 flex flex-wrap items-center gap-2">
                             <template x-if="data.next">
                                 <button type="button" @click="useNext()"
-                                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm"
-                                        style="background-color:#1a6b3c;">
+                                        class="btn btn-primary btn-sm">
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                                     Use next free number (<span x-text="pad(data.next.sequence)"></span>)
                                 </button>

@@ -8,7 +8,7 @@
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $user->name }}</h2>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('admin.users.edit', $user) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">
+                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-secondary">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                     Edit
                 </a>
@@ -16,7 +16,7 @@
                     @if($user->isSuspended())
                         <form method="POST" action="{{ route('admin.users.activate', $user) }}">
                             @csrf @method('PATCH')
-                            <button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-green-700 border border-green-200 bg-green-50 hover:bg-green-100">
+                            <button class="btn btn-soft">
                                 Activate
                             </button>
                         </form>
@@ -170,7 +170,15 @@
         {{-- Tickets handled — IT Support only --}}
         @if($handledTickets !== null)
             <div>
-                <h3 class="text-base font-semibold text-gray-800 mb-3">Tickets Handled</h3>
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h3 class="text-base font-semibold text-gray-800">Tickets Handled</h3>
+                    @if(auth()->user()->isItSupport() || auth()->user()->isAdmin())
+                        <a href="{{ route('users.directory.tickets', $user) }}" class="inline-flex items-center gap-1 text-sm font-medium text-green-700 hover:underline">
+                            Search all {{ $handledCounts['total'] }} {{ $handledCounts['total'] === 1 ? 'ticket' : 'tickets' }}
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                        </a>
+                    @endif
+                </div>
                 <div class="grid grid-cols-3 gap-4 mb-4">
                     @foreach([
                         ['label' => 'Total', 'value' => $handledCounts['total'], 'fg' => 'text-gray-800'],

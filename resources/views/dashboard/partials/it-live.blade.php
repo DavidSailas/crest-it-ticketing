@@ -26,13 +26,12 @@
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
                 <a href="{{ route('tickets.create') }}"
-                   class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition border border-white/20">
+                   class="btn btn-inverse-outline">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     New Ticket
                 </a>
                 <a href="{{ route('tickets.index') }}"
-                   class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white text-sm font-semibold hover:bg-green-50 transition"
-                   style="color:#123f24;">
+                   class="btn btn-inverse">
                     View all tickets
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                 </a>

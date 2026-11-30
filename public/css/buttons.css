@@ -1,0 +1,136 @@
+/* ===========================================================================
+   Buttons: ONE system for the whole app.
+
+   Use:   <button class="btn btn-primary">Save</button>
+          <a class="btn btn-secondary btn-sm" href="...">Cancel</a>
+
+   Variants   btn-primary       the main action on a screen (solid green)
+              btn-secondary     everything else (white, grey border). A plain .btn looks like this too
+              btn-soft          a gentle green action (Export, Add...)
+              btn-danger        a delete-type action, soft red
+              btn-danger-solid  a destructive action you must confirm, solid red
+              btn-ghost         text only until hovered (Cancel, Back, icon buttons). btn-quiet / btn-light are the same family
+              btn-inverse       white button for use ON the green banners (dashboard hero)
+              btn-inverse-outline  translucent outline button for use ON the green banners (secondary action beside btn-inverse)
+   Sizes      btn-sm  btn-lg  btn-icon  btn-block
+   Rules      one font size and weight, one radius, one height, the label colour is always set by the
+              variant (never by the page), and light / dark mode are both handled here.
+
+   The meeting screens (.mt-btn, .tm__sec, .tm__join, .hx-btn) share the same look, so every page matches.
+   Loaded after dark-theme.css, so these rules are the final word on how a button looks.
+   =========================================================================== */
+
+/* ---- shape: the same for every button ---- */
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
+    min-height: 40px; padding: 0 16px;
+    border: 1px solid transparent; border-radius: 8px;
+    font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: 0;
+    white-space: nowrap; text-align: center; text-decoration: none; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn) > svg { flex: none; }
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn) > svg:not([class*="w-"]):not([width]) { width: 16px; height: 16px; }
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn):is(a):hover { text-decoration: none; }
+
+/* ---- sizes ---- */
+html body :is(.btn-sm, .mt-btn--sm, .btn-quiet) { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+html body :is(.btn-lg) { min-height: 44px; padding: 0 20px; font-size: 15px; }
+html body :is(.btn-icon) { min-width: 40px; padding: 0; }
+html body :is(.btn-sm, .mt-btn--sm, .btn-quiet).btn-icon { min-width: 32px; }
+@media (max-width: 639px) {
+    /* a comfortable thumb target on phones */
+    html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn) { min-height: 44px; }
+    html body :is(.btn-sm, .mt-btn--sm, .btn-quiet) { min-height: 40px; font-size: 13px; }
+    html body :is(.btn-lg) { min-height: 48px; }
+    html body :is(.btn-icon) { min-width: 44px; }
+    html body :is(.btn-sm, .mt-btn--sm, .btn-quiet).btn-icon { min-width: 40px; }
+}
+
+/* ---- colours, light mode: a button with no variant is a secondary button ---- */
+html body :is(.btn, .mt-btn, .tm__sec) {
+    --bg: #fff; --bd: #d1d5db; --fg: #374151; --bgh: #f9fafb; --bdh: #c3c9d2; --fgh: #111827; --sh: 0 1px 2px rgba(16, 24, 40, .05); --ring: #1a6b3c;
+}
+html body :is(.btn-primary, .mt-btn--primary, .tm__join, .hx-btn) {
+    --bg: #1a6b3c; --bd: #1a6b3c; --fg: #fff; --bgh: #14532d; --bdh: #14532d; --fgh: #fff; --sh: 0 1px 2px rgba(16, 24, 40, .12); --ring: #1a6b3c;
+}
+html body :is(.btn-soft) {
+    --bg: #ecf7f0; --bd: #cfe8d8; --fg: #1a6b3c; --bgh: #d8f0e1; --bdh: #bfe0cc; --fgh: #14532d; --sh: none;
+}
+html body :is(.btn-danger, .mt-btn--danger) {
+    --bg: #fff1f2; --bd: #fecdd3; --fg: #e11d48; --bgh: #ffe4e6; --bdh: #fda4af; --fgh: #be123c; --sh: none;
+}
+html body :is(.btn-danger-solid) {
+    --bg: #dc2626; --bd: #dc2626; --fg: #fff; --bgh: #b91c1c; --bdh: #b91c1c; --fgh: #fff; --sh: 0 1px 2px rgba(16, 24, 40, .12);
+}
+html body :is(.btn-ghost, .btn-quiet) {
+    --bg: transparent; --bd: transparent; --fg: #4b5563; --bgh: #f3f4f6; --bdh: transparent; --fgh: #111827; --sh: none; --ring: #1a6b3c;
+}
+html body :is(.btn-light) {
+    --bg: #f3f4f6; --bd: #e5e7eb; --fg: #374151; --bgh: #e5e7eb; --bdh: #d1d5db; --fgh: #111827; --sh: none;
+}
+
+/* ---- paint the colours (the variant only changes the variables above) ---- */
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn) {
+    background-color: var(--bg); border-color: var(--bd); color: var(--fg); box-shadow: var(--sh, none);
+}
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn):hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--bgh); border-color: var(--bdh); color: var(--fgh);
+}
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn):active:not(:disabled):not([aria-disabled="true"]) { filter: brightness(.96); }
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn):focus-visible { outline: 2px solid var(--ring, #1a6b3c); outline-offset: 2px; }
+html body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn):is(:disabled, [aria-disabled="true"]) {
+    opacity: .5; cursor: not-allowed; box-shadow: none;
+}
+
+/* ---- colours, dark mode ---- */
+html.dark body :is(.btn, .mt-btn, .tm__sec) {
+    --bg: #202a35; --bd: #3a4756; --fg: #e3e9ef; --bgh: #2a3644; --bdh: #4d5d70; --fgh: #fff; --sh: 0 1px 2px rgba(0, 0, 0, .35); --ring: #34c782;
+}
+html.dark body :is(.btn-primary, .mt-btn--primary, .tm__join, .hx-btn) {
+    --bg: #1f8148; --bd: #1f8148; --fg: #fff; --bgh: #27a05b; --bdh: #27a05b; --fgh: #fff; --sh: 0 1px 2px rgba(0, 0, 0, .45); --ring: #34c782;
+}
+html.dark body :is(.btn-soft) {
+    --bg: rgb(52 199 130 / .14); --bd: rgb(52 199 130 / .30); --fg: #86e8b4; --bgh: rgb(52 199 130 / .24); --bdh: rgb(52 199 130 / .45); --fgh: #b3f5cf; --sh: none;
+}
+html.dark body :is(.btn-danger, .mt-btn--danger) {
+    --bg: rgb(239 68 68 / .14); --bd: rgb(239 68 68 / .30); --fg: #fda4af; --bgh: rgb(239 68 68 / .26); --bdh: rgb(239 68 68 / .45); --fgh: #fecdd3; --sh: none;
+}
+html.dark body :is(.btn-danger-solid) {
+    --bg: #d03449; --bd: #d03449; --fg: #fff; --bgh: #e14459; --bdh: #e14459; --fgh: #fff; --sh: 0 1px 2px rgba(0, 0, 0, .45);
+}
+html.dark body :is(.btn-ghost, .btn-quiet) {
+    --bg: transparent; --bd: transparent; --fg: #b3bfcc; --bgh: rgba(255, 255, 255, .07); --bdh: transparent; --fgh: #fff; --sh: none; --ring: #34c782;
+}
+html.dark body :is(.btn-light) {
+    --bg: #263240; --bd: #33425a; --fg: #d5dce5; --bgh: #2f3d4e; --bdh: #4d5d70; --fgh: #fff; --sh: none;
+}
+
+/* dark mode: the older meeting rules (.dark .mt-btn ...) are more specific than the light paint above, so paint again here */
+html.dark body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn) {
+    background-color: var(--bg); border-color: var(--bd); color: var(--fg); box-shadow: var(--sh, none);
+}
+html.dark body :is(.btn, .btn-quiet, .mt-btn, .tm__sec, .tm__join, .hx-btn):hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--bgh); border-color: var(--bdh); color: var(--fgh);
+}
+
+/* ---- buttons that sit ON the green banners (dashboard hero). Same shape/size as every other button;
+        the banner stays green in dark mode, so these look the same in both modes. ---- */
+html body :is(.btn-inverse),
+html.dark body :is(.btn-inverse) {
+    --bg: #fff; --bd: #fff; --fg: #123f24; --bgh: #ecf7f0; --bdh: #ecf7f0; --fgh: #0f3320; --sh: 0 1px 2px rgba(16, 24, 40, .12); --ring: #fff;
+}
+html body :is(.btn-inverse-outline),
+html.dark body :is(.btn-inverse-outline) {
+    --bg: rgb(255 255 255 / .10); --bd: rgb(255 255 255 / .32); --fg: #fff; --bgh: rgb(255 255 255 / .20); --bdh: rgb(255 255 255 / .50); --fgh: #fff; --sh: none; --ring: #fff;
+}
+
+/* ---- two buttons joined into one control (Excel | PDF export): outer corners round, the join is square ---- */
+html body .rpt-export > .btn { border-radius: 0; }
+html body .rpt-export > .btn:first-child { border-radius: 8px 0 0 8px; }
+html body .rpt-export > .btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+html body .rpt-export > .btn:focus-visible { position: relative; z-index: 1; }
+
+/* the pulsing "Join" button on a live meeting keeps its glow */
+@media (prefers-reduced-motion: reduce) { html body :is(.btn, .mt-btn, .tm__join) { transition: none; } }

@@ -328,13 +328,13 @@
                 <div class="min-w-0 space-y-2">
                     <div class="flex flex-wrap gap-2">
                         <button type="button" @click="$refs.file.click()"
-                                class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">
+                                class="btn btn-secondary">
                             <span x-text="preview ? 'Change photo' : 'Add photo'">Add photo</span>
                         </button>
                         <button type="button" x-show="canPasteButton" x-cloak @click="pasteFromClipboard()"
-                                class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">Paste from clipboard</button>
+                                class="btn btn-secondary">Paste from clipboard</button>
                         <button type="button" x-show="preview" x-cloak @click="clear()"
-                                class="inline-flex items-center rounded-lg px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">Remove</button>
+                                class="btn btn-danger">Remove</button>
                     </div>
                     <p class="text-xs text-gray-400">A clear photo of the item helps staff pick the right one when they request it. JPG, PNG or WebP — large photos are shrunk automatically.</p>
                     <p class="text-xs text-gray-400">Tip: copy a picture or take a screenshot, then press <kbd class="rounded border border-gray-300 bg-gray-50 px-1 py-0.5 font-sans text-[11px] text-gray-600">Ctrl</kbd> + <kbd class="rounded border border-gray-300 bg-gray-50 px-1 py-0.5 font-sans text-[11px] text-gray-600">V</kbd> (<kbd class="rounded border border-gray-300 bg-gray-50 px-1 py-0.5 font-sans text-[11px] text-gray-600">&#8984;V</kbd> on a Mac) anywhere on this page.</p>
@@ -449,8 +449,8 @@
 
     <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-6 border-t border-gray-100">
         <a href="{{ $isCreate ? route('supplies.index') : route('supplies.show', $supply) }}"
-           class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</a>
-        <button type="submit" class="inline-flex justify-center rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-sm" style="background-color:#1a6b3c;">
+           class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">
             {{ $isCreate ? 'Add Item' : 'Save Changes' }}
         </button>
     </div>

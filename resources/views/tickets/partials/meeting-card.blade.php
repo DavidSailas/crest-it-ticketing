@@ -231,7 +231,7 @@
                 <input type="hidden" name="action" value="link">
                 <label for="tm-link">{{ $hasLink ? 'Change the Zoom link' : 'Add the Zoom link' }}</label>
                 <input id="tm-link" type="url" name="join_url" value="{{ old('join_url', $meeting->join_url) }}" placeholder="https://zoom.us/j/…" maxlength="500" required>
-                <button type="submit" class="tm__join" style="padding:.5rem 1rem">Save and notify</button>
+                <button type="submit" class="tm__join">Save and notify</button>
                 @error('join_url')<p class="tm__err">{{ $message }}</p>@enderror
             </form>
         @endif

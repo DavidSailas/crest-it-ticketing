@@ -35,8 +35,7 @@
                     <p class="text-green-100/80 text-sm mt-1.5 max-w-md">Here's how the IT Service Desk is doing across the company.</p>
                 </div>
                 <a href="{{ route('admin.users.index') }}"
-                   class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white text-sm font-semibold hover:bg-green-50 transition"
-                   style="color:#123f24;">
+                   class="btn btn-inverse shrink-0">
                     Manage Users
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                 </a>

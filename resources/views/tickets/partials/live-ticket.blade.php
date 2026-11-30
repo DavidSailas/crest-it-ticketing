@@ -14,7 +14,7 @@
             </div>
             @if((auth()->user()->isItSupport() || auth()->user()->isAdmin()) && ! $ticket->isFinished())
                 <a href="{{ route('tickets.edit', $ticket) }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition">
+                   class="btn btn-secondary">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                     Edit ticket
                 </a>
@@ -230,7 +230,7 @@
                         @if(!$ticket->assigned_to)
                             <form method="POST" action="{{ route('tickets.accept', $ticket) }}">
                                 @csrf
-                                <button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-sm font-semibold shadow-sm hover:opacity-90 transition" style="background-color:#1a6b3c;">
+                                <button class="btn btn-primary">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
                                     Accept Ticket
                                 </button>
@@ -256,7 +256,7 @@
                                     @endforeach
                                 </select>
                                 <button
-                                    class="shrink-0 px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-medium hover:bg-gray-900 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                    class="btn btn-primary shrink-0"
                                     {{ !$ticket->assigned_to ? 'disabled' : '' }}
                                     title="{{ !$ticket->assigned_to ? 'Assign this ticket to an IT agent first' : '' }}">
                                     Update
@@ -342,7 +342,7 @@
                                         @endforeach
                                     </select>
                                     <button :disabled="!agent || agent == {{ (int) $ticket->assigned_to }}"
-                                            class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-100 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                            class="btn btn-secondary shrink-0">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
                                         {{ $ticket->assigned_to ? 'Reassign' : 'Assign' }}
                                     </button>
@@ -408,9 +408,9 @@
                 confirmLabel="Yes, cancel ticket"
                 cancelLabel="Keep ticket"
                 busyLabel="Cancelling…"
-                confirmClass="bg-red-600 hover:bg-red-700"
+                confirmClass="btn-danger-solid"
                 triggerLabel="Cancel ticket"
-                triggerClass="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-red-200 bg-white text-sm font-semibold text-red-600 hover:bg-red-50 transition"
+                triggerClass="btn btn-danger shrink-0"
             >
                 <label for="cancel-reason-{{ $ticket->id }}" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5">Reason <span class="font-normal normal-case text-gray-400">(optional)</span></label>
                 <textarea id="cancel-reason-{{ $ticket->id }}" name="reason" form="cancel-ticket-form" rows="3" maxlength="500"

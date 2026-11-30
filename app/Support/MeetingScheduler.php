@@ -232,11 +232,13 @@ class MeetingScheduler
             // the space being taken, or the requester's own meeting.
             $max = 0;
             $reason = null;
+            $stop = null;   // what ended the stretch: time | you | room | zoom
             for ($len = $shortest; $len <= $longest; $len += $step) {
                 $end = $start->copy()->addMinutes($len);
 
                 if ($end->gt($close) || ($start->lt($breakEnd) && $end->gt($breakStart))) {
                     $reason = $reason ?: ($max === 0 ? 'Not enough time before the break or closing time' : null);
+                    $stop = 'time';
                     break;
                 }
                 if (! self::isBookableWindow($start, $end)) {
@@ -244,18 +246,22 @@ class MeetingScheduler
                     $reason = $reason ?: ($start->lt($now)
                         ? 'This time has already passed'
                         : 'Too soon: needs '.(int) config('meetings.min_notice_minutes', 30).' minutes notice');
+                    $stop = 'time';
                     break;
                 }
                 if ($mine->contains(fn (Meeting $m) => $m->starts_at->lt($end) && $m->ends_at->gt($start))) {
                     $reason = $reason ?: 'You already have a meeting then';
+                    $stop = 'you';
                     break;
                 }
                 if (! self::fits($dayMeetings, $concurrent, $buffer, $start, $end)) {
                     $reason = $reason ?: $space->fullName().' is already booked';
+                    $stop = 'room';
                     break;
                 }
                 if ($needsZoom && (! $zoom || ! self::fits($zoomDay, max(1, (int) $zoom->concurrent), $zoomBuffer, $start, $end))) {
                     $reason = $reason ?: ($zoom ? 'Every Zoom account is in use then' : 'Zoom is not available');
+                    $stop = 'zoom';
                     break;
                 }
 
@@ -267,6 +273,9 @@ class MeetingScheduler
                 'label' => $start->format('g:i A'),
                 'available' => $max >= $shortest,
                 'reason' => $max >= $shortest ? null : $reason,
+                // Why it is not free ("room", "zoom", "you", "time"), or, when it is free, what limits how long it can run.
+                'blocker' => $max >= $shortest ? null : $stop,
+                'limit' => ($max >= $shortest && in_array($stop, ['room', 'zoom', 'you'], true)) ? $stop : null,
                 'max_minutes' => $max,
             ];
         }

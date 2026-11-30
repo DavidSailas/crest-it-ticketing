@@ -22,6 +22,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('css/dark-theme.css') }}?v={{ @filemtime(public_path('css/dark-theme.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/buttons.css') }}?v={{ @filemtime(public_path('css/buttons.css')) }}">
 
     <style>
         [x-cloak] { display: none !important; }

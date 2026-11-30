@@ -128,7 +128,15 @@
         {{-- Tickets handled — only shown for an IT Support profile --}}
         @if($handledTickets !== null)
             <div>
-                <h3 class="text-base font-semibold text-gray-800 mb-3">Tickets Handled</h3>
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h3 class="text-base font-semibold text-gray-800">Tickets Handled</h3>
+                    @if(auth()->user()->isItSupport() || auth()->user()->isAdmin())
+                        <a href="{{ route('users.directory.tickets', $user) }}" class="inline-flex items-center gap-1 text-sm font-medium text-green-700 hover:underline">
+                            Search all {{ $handledCounts['total'] }} {{ $handledCounts['total'] === 1 ? 'ticket' : 'tickets' }}
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                        </a>
+                    @endif
+                </div>
                 <div class="grid grid-cols-3 gap-4 mb-4">
                     @foreach([
                         ['label' => 'Total', 'value' => $handledCounts['total'], 'fg' => 'text-gray-800'],
@@ -142,6 +150,7 @@
                     @endforeach
                 </div>
 
+                @if(auth()->user()->isItSupport() || auth()->user()->isAdmin())
                 <div class="md:bg-white md:shadow-sm md:rounded-xl md:border md:border-gray-200 md:overflow-hidden">
                     @if($handledTickets->isEmpty())
                         <div class="rounded-xl border border-gray-200 bg-white px-6 py-12 text-center shadow-sm md:rounded-none md:border-0 md:shadow-none">
@@ -181,6 +190,9 @@
                         </table>
                     @endif
                 </div>
+                @else
+                    <p class="text-sm text-gray-400">The details of the tickets this engineer handled are visible to the IT team only.</p>
+                @endif
             </div>
         @endif
 

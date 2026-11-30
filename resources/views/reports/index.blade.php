@@ -50,11 +50,11 @@
             <p class="mt-0.5 text-sm text-slate-500">How the team is doing: tickets, speed, workload and satisfaction.</p>
         </div>
         <div class="flex shrink-0 gap-2">
-            <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+            <button type="button" onclick="window.print()" class="btn btn-secondary">
                 <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg>
                 Print or save as PDF
             </button>
-            <a href="{{ route('reports.export', $qs) }}" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-800 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+            <a href="{{ route('reports.export', $qs) }}" class="btn btn-primary">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/></svg>
                 Download Excel (.xlsx)
             </a>
@@ -88,7 +88,7 @@
                 <label for="rep-to" class="mb-1 block text-xs font-medium text-slate-600">To</label>
                 <input id="rep-to" type="date" name="to" value="{{ request('to', $to?->format('Y-m-d')) }}" class="rounded-lg border-slate-300 py-1.5 text-sm focus:border-brand-500 focus:ring-brand-500">
             </div>
-            <button class="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Show report</button>
+            <button class="btn btn-primary">Show report</button>
         </form>
     </section>
 

@@ -13,14 +13,14 @@
                 <p class="text-xs text-gray-400 mt-0.5 hidden sm:block">Ink, batteries, mice, keyboards, USB drives and other consumables</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('supplies.requests') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <a href="{{ route('supplies.requests') }}" class="btn btn-secondary">
                     {{ $canManage ? 'Requests' : 'My requests' }}
                     @if($openRequests > 0)
                         <span class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-sky-100 px-1.5 text-[11px] font-semibold text-sky-700">{{ $openRequests }}</span>
                     @endif
                 </a>
                 @if($canManage)
-                    <a href="{{ route('supplies.create') }}" class="inline-flex items-center gap-2 px-4 py-2 text-white rounded-lg text-sm font-semibold shadow-sm" style="background-color:#1a6b3c;">
+                    <a href="{{ route('supplies.create') }}" class="btn btn-primary">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                         New Item
                     </a>
@@ -333,12 +333,12 @@
                                 <p class="text-gray-700 font-medium">No supplies match your filters</p>
                                 <p class="text-gray-400 text-sm mt-1">Try a different filter, or look at every branch.</p>
                             @endif
-                            <a href="{{ $allBranchesUrl }}" class="mt-4 inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background-color:#1a6b3c;">Show all branches</a>
+                            <a href="{{ $allBranchesUrl }}" class="btn btn-primary mt-4">Show all branches</a>
                         @else
                             <p class="text-gray-700 font-medium">No supplies yet</p>
                             <p class="text-gray-400 text-sm mt-1">{{ $canManage ? 'Add your first item to start tracking stock.' : 'Nothing has been logged yet.' }}</p>
                             @if($canManage)
-                                <a href="{{ route('supplies.create') }}" class="mt-4 inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background-color:#1a6b3c;">Add first item</a>
+                                <a href="{{ route('supplies.create') }}" class="btn btn-primary mt-4">Add first item</a>
                             @endif
                         @endif
                     </div>
@@ -453,12 +453,12 @@
                                         <x-supply-status-badge :status="$supply->stock_status" />
                                     </td>
                                     <td class="px-3 sm:px-4 py-3.5 text-right whitespace-nowrap align-top">
-                                        <a href="{{ route('supplies.show', $supply) }}" class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-slate-600 hover:bg-slate-200 font-medium text-xs mr-1.5">View</a>
+                                        <a href="{{ route('supplies.show', $supply) }}" class="btn btn-light btn-sm mr-1.5">View</a>
                                         @if($canManage)
                                             <a href="{{ route('supplies.edit', $supply) }}" class="inline-flex items-center rounded-md soft-green px-2.5 py-1 font-medium text-xs {{ $isAdmin ? 'mr-1.5' : '' }}">Edit</a>
                                         @endif
                                     @if($canRequest)
-                                            <a href="{{ route('supplies.show', [$supply, 'request' => 1]) }}" class="inline-flex items-center rounded-md px-2.5 py-1 font-semibold text-xs text-white" style="background-color:#1a6b3c;">Request</a>
+                                            <a href="{{ route('supplies.show', [$supply, 'request' => 1]) }}" class="btn btn-primary btn-sm">Request</a>
                                         @endif
                                         @if($isAdmin)
                                             <x-confirm-action-modal

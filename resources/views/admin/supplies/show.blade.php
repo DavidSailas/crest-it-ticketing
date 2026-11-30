@@ -167,8 +167,8 @@
                     </div>
                     <button type="button" x-data
                             @click="$dispatch('set-adjust-type', 'count'); $dispatch('open-modal', 'adjust-stock')"
-                            class="btn-quiet">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
+                            class="btn btn-ghost btn-sm">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                         Fix the count after a stock-take
                     </button>
                 @endif
@@ -201,7 +201,7 @@
                             </div>
                         @else
                             <button type="button" x-data @click="$dispatch('open-modal', 'request-supply')"
-                                    class="w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-sm" style="background-color:#1a6b3c;">
+                                    class="btn btn-primary w-full">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" /></svg>
                                 Request this item
                             </button>
@@ -422,9 +422,9 @@
 
                 <div class="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
                     <button type="button" x-on:click="$dispatch('close')"
-                            class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:py-2">Cancel</button>
+                            class="btn btn-secondary">Cancel</button>
                     <button type="submit" :disabled="result !== null && result < 0"
-                            class="inline-flex justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50 sm:py-2" style="background-color:#1a6b3c;">
+                            class="btn btn-primary">
                         Save
                     </button>
                 </div>
@@ -517,8 +517,8 @@
 
                 <div class="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
                     <button type="button" x-on:click="$dispatch('close')"
-                            class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:py-2">Cancel</button>
-                    <button type="submit" class="inline-flex justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm sm:py-2" style="background-color:#1a6b3c;">
+                            class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
                         {{ $needsApproval ? 'Send for approval' : 'Send request' }}
                     </button>
                 </div>

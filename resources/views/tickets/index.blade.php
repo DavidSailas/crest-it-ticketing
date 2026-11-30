@@ -23,7 +23,7 @@
                          currently applied above, so the download always matches what's on screen. --}}
                     <div class="relative" x-data="{ showExport: false }">
                         <button @click="showExport = !showExport" @click.outside="showExport = false"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">
+                                class="btn btn-secondary">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v13.5m0 0l-4.5-4.5M12 16.5l4.5-4.5M4.5 19.5h15" /></svg>
                             Export
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
@@ -42,7 +42,7 @@
                     </div>
                 @endif
                 @if($isStaff)
-                    <a href="{{ route('tickets.create') }}" class="inline-flex items-center gap-2 px-4 py-2 text-white rounded-lg text-sm font-semibold shadow-sm transition hover:opacity-90" style="background-color:#1a6b3c;">
+                    <a href="{{ route('tickets.create') }}" class="btn btn-primary">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                         New Ticket
                     </a>

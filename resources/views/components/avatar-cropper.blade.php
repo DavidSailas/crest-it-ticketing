@@ -304,25 +304,25 @@
                 {{-- Rotate / reset --}}
                 <div class="flex items-center justify-center gap-1.5">
                     <button type="button" @click="rotate(-1)"
-                            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100">
+                            class="btn btn-ghost btn-sm">
                         <svg class="h-4 w-4 -scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                         Rotate left
                     </button>
                     <button type="button" @click="rotate(1)"
-                            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100">
+                            class="btn btn-ghost btn-sm">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                         Rotate right
                     </button>
                     <button type="button" @click="reset()"
-                            class="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 hover:bg-gray-100">Reset</button>
+                            class="btn btn-ghost btn-sm">Reset</button>
                 </div>
             </div>
 
             <div class="mt-5 flex items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-5 py-3.5 sm:px-6">
                 <button type="button" @click="cancel()" :disabled="saving"
-                        class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50">Cancel</button>
+                        class="btn btn-secondary">Cancel</button>
                 <button type="button" @click="save()" :disabled="saving || !ready"
-                        class="rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 disabled:opacity-60"
+                        class="btn btn-primary"
                         x-text="saving ? 'Saving…' : 'Save photo'">Save photo</button>
             </div>
         </div>

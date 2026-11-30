@@ -241,6 +241,12 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
         Route::get('/users-directory/{user}', [UserController::class, 'directoryShow'])->name('users.directory.show');
     });
 
+    // An IT engineer's full ticket history, searchable ("how did he resolve this last time?").
+    // IT Support and Admin only: they are the ones who can open other people's tickets.
+    Route::middleware('role:it_support,admin')->group(function () {
+        Route::get('/users-directory/{user}/tickets', [UserController::class, 'handledTickets'])->name('users.directory.tickets');
+    });
+
     // Reports — the same management report for everyone who signs in
     // (Staff, IT Support, Admin), with its PDF / Excel exports. Kept under the
     // /admin/reports URL and admin.reports.* names so every link keeps working.

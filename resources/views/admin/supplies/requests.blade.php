@@ -69,7 +69,7 @@
                             {{ $isStaff ? 'Find what you need in IT Supplies and press Request.' : 'When staff request supplies they will show up here.' }}
                         @endif
                     </p>
-                    <a href="{{ route('supplies.index') }}" class="mt-4 inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background-color:#1a6b3c;">Browse supplies</a>
+                    <a href="{{ route('supplies.index') }}" class="btn btn-primary mt-4">Browse supplies</a>
                 </div>
             @elseif($filter === 'approval')
                 {{-- Department heads: every request waiting for a decision --}}
@@ -112,10 +112,10 @@
                                 <div class="flex gap-2 md:shrink-0">
                                     <form method="POST" action="{{ route('supplies.requests.approve', $r) }}" class="flex-1 md:flex-none">
                                         @csrf
-                                        <button type="submit" @disabled($available <= 0) class="w-full inline-flex justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50" style="background-color:#1a6b3c;">Approve</button>
+                                        <button type="submit" @disabled($available <= 0) class="btn btn-primary w-full">Approve</button>
                                     </form>
                                     <button type="button" x-data @click="$dispatch('open-modal', 'decline-{{ $r->id }}')"
-                                            class="flex-1 md:flex-none inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">Decline</button>
+                                            class="btn btn-secondary flex-1 md:flex-none">Decline</button>
                                 </div>
                             </div>
                         </div>
@@ -137,8 +137,8 @@
                                     @endif
                                 </div>
                                 <div class="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
-                                    <button type="button" x-on:click="$dispatch('close')" class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:py-2">Keep it</button>
-                                    <button type="submit" class="inline-flex justify-center rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-rose-700 sm:py-2">Decline request</button>
+                                    <button type="button" x-on:click="$dispatch('close')" class="btn btn-secondary">Keep it</button>
+                                    <button type="submit" class="btn btn-danger-solid">Decline request</button>
                                 </div>
                             </form>
                         </x-modal>
@@ -249,7 +249,7 @@
                                     @elseif($status === 'for_approval' && $r->user_id === auth()->id())
                                         <form method="POST" action="{{ route('supplies.requests.cancel', $r) }}" class="inline">
                                             @csrf
-                                            <button type="submit" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-2.5 py-1 font-medium text-xs text-gray-600 hover:bg-gray-50">Cancel</button>
+                                            <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
                                         </form>
                                     @else
                                         <a href="{{ route('supplies.show', $r->supply) }}" class="text-xs font-medium text-gray-500 hover:text-gray-800">View item</a>

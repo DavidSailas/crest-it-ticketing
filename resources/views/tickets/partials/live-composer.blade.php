@@ -34,8 +34,7 @@
                     <button type="submit" aria-label="Post comment"
                         {{-- keep focus in the box: otherwise the keyboard closes, the layout jumps, and the tap misses the button --}}
                         @mousedown.prevent
-                        class="px-4 py-2 rounded-lg text-white text-sm font-semibold shadow-sm transition disabled:opacity-50"
-                        style="background-color:#1a6b3c;"
+                        class="btn btn-primary"
                         :disabled="sending || draft.trim() === ''">
                         <span x-show="!sending">Post Comment</span>
                         <span x-show="sending">Posting…</span>

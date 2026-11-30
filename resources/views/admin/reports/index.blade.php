@@ -119,7 +119,7 @@
                 </div>
             </div>
             <a href="{{ route('admin.reports.export.pdf', request()->query()) }}"
-               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-green-700" style="background-color:#1a6b3c;">
+               class="btn btn-primary">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" /></svg>
                 Export full report (PDF)
             </a>
@@ -157,7 +157,7 @@
                     <label for="rpt-to" class="block text-xs font-medium text-gray-500 mb-1">To</label>
                     <input id="rpt-to" type="date" name="to" value="{{ $customTo }}" class="rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
                 </div>
-                <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white transition hover:brightness-110" style="background-color:#1a6b3c;">Apply dates</button>
+                <button type="submit" class="btn btn-primary">Apply dates</button>
             </form>
         </div>
 
@@ -414,7 +414,7 @@
                     <div x-show="p === 'custom'" x-cloak class="flex items-end gap-2">
                         <input type="date" name="act_from" value="{{ $act['from'] }}" aria-label="From date" class="rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
                         <input type="date" name="act_to" value="{{ $act['to'] }}" aria-label="To date" class="rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
-                        <button type="submit" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-white transition hover:brightness-110" style="background-color:#1a6b3c;">Apply</button>
+                        <button type="submit" class="btn btn-primary">Apply</button>
                     </div>
                     <div>
                         <label for="act-agent" class="block text-xs font-medium text-gray-500 mb-1">IT engineer</label>
@@ -552,12 +552,12 @@
                     </div>
                     <div class="rpt-export inline-flex rounded-lg shadow-sm" role="group" aria-label="Export {{ $rep['noun'] }} report">
                         <a href="{{ route('admin.reports.team.export', array_merge(request()->only('range', 'from', 'to'), ['team' => $rep['team'], 'format' => 'excel'])) }}"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-l-lg text-sm font-medium border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-green-700">
+                           class="btn btn-secondary">
                             <svg class="w-4 h-4 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" /></svg>
                             Excel
                         </a>
                         <a href="{{ route('admin.reports.team.export', array_merge(request()->only('range', 'from', 'to'), ['team' => $rep['team'], 'format' => 'pdf'])) }}"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-r-lg text-sm font-medium text-white -ml-px transition hover:brightness-110 focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-green-700" style="background-color:#1a6b3c;">
+                           class="btn btn-primary">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" /></svg>
                             PDF
                         </a>

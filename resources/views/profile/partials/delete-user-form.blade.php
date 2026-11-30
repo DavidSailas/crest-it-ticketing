@@ -8,7 +8,7 @@
         <button
             x-data=""
             x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-            class="mt-4 inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition"
+            class="btn btn-danger-solid mt-4"
         >
             Delete Account
         </button>
@@ -58,7 +58,7 @@
                 type="button"
                 x-on:click="$dispatch('close')"
                 x-bind:disabled="busy"
-                class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 disabled:opacity-60 sm:py-2"
+                class="btn btn-secondary"
             >
                 Cancel
             </button>
@@ -66,7 +66,7 @@
             <button
                 type="submit"
                 x-bind:disabled="busy"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 sm:py-2"
+                class="btn btn-danger-solid"
             >
                 <svg x-show="busy" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

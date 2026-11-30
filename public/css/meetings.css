@@ -174,9 +174,7 @@
 .dark .mt-input:focus,.dark .mt-select:focus,.dark .mt-textarea:focus{background:var(--mt-card)}
 
 /* Closed / past days are striped so "can't book here" reads at a glance (light + dark) */
-.mt-day.is-off:not(.is-out){background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(127,127,127,.09) 7px 8px)}
-.mt-day.is-off .mt-day__n{opacity:.5}
-.mt-day.is-out .mt-day__n{opacity:.45}
+
 .mt-day.is-selected{box-shadow:inset 0 0 0 2px var(--mt-accent)}
 .mt-day.is-today .mt-day__n{box-shadow:0 0 0 3px color-mix(in srgb,var(--mt-accent) 28%,transparent)}
 .mt-picked{border:1px solid color-mix(in srgb,var(--mt-accent) 35%,transparent)}
@@ -291,3 +289,226 @@
 .dark .sp-card,.dark .sp-stat{background:var(--mt-card)}
 .dark .sp-card__chips span{background:rgba(255,255,255,.08)}
 @media(max-width:640px){.sp-grid{grid-template-columns:1fr}.sp-modal__panel{width:100%}}
+
+/* ===========================================================================
+   Booking on phones and tablets (<= 980px, where the page is one column)
+   The booking form is a full-screen sheet: it opens right where the person is looking, the title and
+   close button stay at the top, the form scrolls, and the main button stays at the bottom. On
+   desktop it is still the card beside the calendar, and none of the rules below apply.
+   =========================================================================== */
+.mt-daystrip, .mt-otherdate, .mt-foot__sum { display: none; }
+.mt-foot__need { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--mt-amber); text-align: center; }
+.mt-foot__note { margin: 12px 0 0; text-align: center; }
+.mt-foot__btn { width: 100%; justify-content: center; }
+.mt-only-desk { display: inline; }
+#mt-agenda { scroll-margin-top: 68px; }
+
+@media (max-width: 980px) {
+    .mt-only-desk { display: none; }
+
+    /* keep the page still behind the sheet */
+    html.mt-sheet-open, html.mt-sheet-open body { overflow: hidden; }
+
+    .mt-sheet {
+        position: fixed; inset: 0; z-index: 70;       /* above the top bar and the bottom tab bar (40-45) */
+        display: flex; flex-direction: column;
+        border: 0; border-radius: 0; box-shadow: none;
+        animation: mt-sheet-up .28s cubic-bezier(.2, .8, .2, 1);
+    }
+    .mt-sheet[style*="display: none"] { display: none; }
+    @keyframes mt-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .mt-sheet { animation: none; } }
+
+    .mt-sheet .mt-card__head {
+        flex: none; padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 10px 18px;
+        background: var(--mt-card); border-bottom: 1px solid var(--mt-line);
+    }
+    .mt-sheet .mt-card__head h3 { font-size: 18px; }
+    .mt-sheet .mt-sheet__close { width: 44px; height: 44px; border-radius: 12px; border-color: transparent; background: var(--mt-soft); }
+
+    .mt-sheet__body {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+        padding: 16px 16px 0;
+    }
+
+    /* the main button never scrolls away */
+    .mt-sheetfoot {
+        position: sticky; bottom: 0; z-index: 2;
+        margin: 12px -16px 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+        background: var(--mt-card); border-top: 1px solid var(--mt-line);
+        box-shadow: 0 -6px 16px -10px rgba(0, 0, 0, .25);
+    }
+    .mt-foot__sum { display: block; margin: 0 0 8px; font-size: 12.5px; font-weight: 600; text-align: center; color: var(--mt-accent-ink); }
+    .dark .mt-foot__sum { color: var(--mt-accent-ink); }
+
+    /* day strip: swipe through the next working days */
+    .mt-daystrip {
+        display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 10px; padding: 2px 16px 6px;
+        scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .mt-daystrip::-webkit-scrollbar { display: none; }
+    .mt-daychip {
+        flex: none; scroll-snap-align: center; width: 60px; min-height: 72px; padding: 8px 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        border: 1.5px solid var(--mt-line); border-radius: 14px; background: var(--mt-card); color: var(--mt-text);
+        font: inherit; cursor: pointer; transition: border-color .15s, background .15s;
+    }
+    .mt-daychip b { font-size: 20px; line-height: 1.15; font-weight: 700; }
+    .mt-daychip small { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mt-muted); }
+    .mt-daychip.is-on { background: var(--mt-accent); border-color: var(--mt-accent); color: #fff; }
+    .mt-daychip.is-on small { color: rgba(255, 255, 255, .85); }
+    .mt-daychip:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
+    .dark .mt-daychip { background: var(--mt-soft); border-color: #3b4a5d; }
+    .dark .mt-daychip.is-on { background: var(--mt-accent); border-color: #3fbf7a; }
+
+    .mt-otherdate { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 13px; color: var(--mt-muted); }
+    .mt-otherdate input { width: auto; min-height: 44px; border: 1px solid var(--mt-line); border-radius: 10px; padding: 0 12px; background: var(--mt-card); color: var(--mt-text); font: inherit; font-size: 16px; }
+    .dark .mt-otherdate input { background: var(--mt-bg); border-color: #3b4a5d; color-scheme: dark; }
+
+    /* comfortable thumb targets inside the sheet */
+    .mt-sheet .mt-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .mt-sheet .mt-slot { min-height: 44px; font-size: 14px; }
+    .mt-sheet .mt-onopt { min-height: 56px; padding: 12px 14px; }
+    /* rooms as compact rows: icon on the left, name / floor / capacity on the right */
+    .mt-sheet .mt-spacecard {
+        display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 0; align-items: center;
+        padding: 12px 40px 12px 12px; min-height: 64px;
+    }
+    .mt-sheet .mt-spacecard__icon { grid-row: 1 / span 3; margin: 0; align-self: start; }
+    .mt-sheet .mt-spacecard__name, .mt-sheet .mt-spacecard__kind { grid-column: 2; }
+    .mt-sheet .mt-spacecard__cap { grid-column: 2; justify-self: start; margin-top: 6px; }
+    .mt-sheet .mt-spacecard__tick { top: 50%; transform: translateY(-50%); right: 12px; }
+    .mt-sheet .mt-input, .mt-sheet .mt-select { min-height: 46px; }
+    .mt-sheet .mt-label { font-size: 13px; }
+}
+
+/* the top action row on small phones: the main button spans the width */
+@media (max-width: 640px) {
+    .mt-top > div { width: 100%; }
+    .mt-top .mt-btn--primary { flex: 1 1 auto; }
+}
+
+/* ===========================================================================
+   Meetings layout: month picker on the left, the day's schedule on the right
+   =========================================================================== */
+.mt-grid{grid-template-columns:minmax(300px,350px) minmax(0,1fr)}
+@media(max-width:980px){.mt-grid{grid-template-columns:minmax(0,1fr)}}
+.mt-side{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+@media(max-width:980px){.mt-side{position:static}}
+.mt-cal__title h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.mt-cal__sub{margin:2px 0 0;font-size:12.5px;color:var(--mt-muted)}
+
+/* header navigation: previous / Today / next as one control */
+.mt-navgroup{gap:0;border:1px solid var(--mt-line);border-radius:10px;overflow:hidden;background:var(--mt-card)}
+.mt-navgroup .mt-iconbtn{border:0;border-radius:0;width:32px;height:32px;background:transparent}
+.mt-navgroup__today{border:0;border-left:1px solid var(--mt-line);border-right:1px solid var(--mt-line);background:transparent;color:var(--mt-text);height:32px;padding:0 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.mt-navgroup__today:hover,.mt-navgroup .mt-iconbtn:hover:not(:disabled){background:var(--mt-soft)}
+.mt-navgroup button:focus-visible{outline:2px solid var(--mt-accent);outline-offset:-2px}
+.dark .mt-navgroup{background:var(--mt-soft);border-color:#3b4a5d}
+.dark .mt-navgroup__today{border-color:#3b4a5d}
+.dark .mt-navgroup__today:hover,.dark .mt-navgroup .mt-iconbtn:hover:not(:disabled){background:#33465c}
+
+/* month picker: round day buttons, no boxes */
+.mt-mini__head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 6px}
+.mt-mini__grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px 12px 14px}
+.mt-mdow{text-align:center;font-size:12px;font-weight:600;color:var(--mt-muted);padding:6px 0}
+.mt-mday{position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;border-radius:12px;font:inherit;color:var(--mt-text);cursor:pointer;transition:background .12s}
+.mt-mday__n{font-size:14px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.mt-mday__dots{display:flex;gap:3px;height:6px;align-items:center}
+.mt-mday .mt-dot{display:block;width:6px;height:6px}
+.mt-mday:hover{background:var(--mt-soft)}
+.mt-mday:focus-visible{outline:2px solid var(--mt-accent);outline-offset:1px}
+.mt-mday.is-out{opacity:.4}
+.mt-mday.is-past .mt-mday__n,.mt-mday.is-closed .mt-mday__n{color:var(--mt-muted);font-weight:500}
+.mt-mday.is-today{box-shadow:inset 0 0 0 1.5px var(--mt-accent)}
+.mt-mday.is-today .mt-mday__n{color:var(--mt-accent-ink);font-weight:700}
+.mt-mday.is-selected{background:var(--mt-accent);box-shadow:none}
+.mt-mday.is-selected .mt-mday__n{color:#fff;font-weight:700}
+.mt-mday.is-selected .mt-dot{background:#fff;box-shadow:none}
+.mt-mday.is-selected:hover{background:var(--mt-accent)}
+.dark .mt-mday:hover{background:#2a3848}
+.dark .mt-mday.is-selected:hover{background:var(--mt-accent)}
+
+/* footer of the picker: status key and office hours */
+.mt-legend{flex-direction:column;align-items:flex-start;gap:10px;padding:12px 16px;background:color-mix(in srgb,var(--mt-bg) 60%,var(--mt-card))}
+.mt-legend__keys,.mt-legend__hours{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.mt-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--mt-soft);color:var(--mt-text);font-size:12px;font-weight:500}
+.mt-pill svg{color:var(--mt-muted);flex:none}
+.mt-legend .mt-dot{display:inline-block}
+.dark .mt-legend{background:rgba(255,255,255,.025)}
+.dark .mt-pill{background:rgba(255,255,255,.07)}
+
+/* spaces: filter and colour key in one list */
+.mt-spacelist{padding:8px}
+.mt-spacerow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:13.5px;font-weight:600;color:var(--mt-text);text-align:left;cursor:pointer}
+.mt-spacerow:hover{background:var(--mt-soft)}
+.mt-spacerow.is-on{background:var(--mt-accent-soft);color:var(--mt-accent-ink)}
+.mt-spacerow small{margin-left:auto;font-size:12px;font-weight:500;color:var(--mt-muted)}
+.mt-spacerow:focus-visible{outline:2px solid var(--mt-accent);outline-offset:-2px}
+.mt-swatch--all{background:conic-gradient(#2563eb,#7c3aed,#0d9488,#2563eb)}
+.dark .mt-spacerow:hover{background:#2a3848}
+
+/* the day's schedule */
+.mt-tl{overflow-x:auto;padding:6px 0 4px}
+.mt-tl__inner{min-width:780px;padding:0 18px}
+.mt-tl__axis,.mt-tl__row{display:grid;grid-template-columns:148px minmax(0,1fr);gap:0 14px}
+.mt-tl__ticks{position:relative;height:24px}
+.mt-tl__tick{position:absolute;top:4px;transform:translateX(-50%);font-size:11.5px;color:var(--mt-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mt-tl__tick.is-first{transform:none}
+.mt-tl__tick.is-last{transform:translateX(-100%)}
+.mt-tl__row{border-top:1px solid var(--mt-line);align-items:stretch}
+.mt-tl__label{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 6px 8px 0;border:0;background:transparent;font:inherit;color:var(--mt-text);text-align:left;cursor:pointer}
+.mt-tl__label:disabled{cursor:default}
+.mt-tl__label:focus-visible{outline:2px solid var(--mt-accent);outline-offset:-2px;border-radius:8px}
+.mt-tl__label b{display:block;font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.mt-tl__label small{display:block;font-size:11.5px;color:var(--mt-muted)}
+.mt-tl__track{position:relative;margin:4px 0;border-radius:10px;background:color-mix(in srgb,var(--mt-muted) 7%,transparent);transition:background .12s}
+.mt-tl__track.is-free{cursor:pointer}
+.mt-tl__track.is-free:hover{background:color-mix(in srgb,var(--mt-accent) 8%,transparent)}
+.mt-tl__line{position:absolute;top:0;bottom:0;width:1px;background:var(--mt-line);opacity:.75;pointer-events:none}
+.mt-tl__ot{position:absolute;top:0;bottom:0;pointer-events:none;background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.12) 6px 7px)}
+.mt-bar{position:absolute;box-sizing:border-box;height:28px;min-width:0;display:flex;align-items:center;gap:6px;padding:0 8px;border-left:4px solid var(--sc,var(--mt-accent));border-radius:8px;font-size:12px;overflow:hidden;white-space:nowrap;cursor:default}
+.mt-bar b{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.mt-bar span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mt-bar--pending{background:var(--mt-amber-bg);color:var(--mt-amber)}
+.mt-bar--confirmed{background:var(--mt-accent-soft);color:var(--mt-accent-ink)}
+.mt-bar--completed,.mt-bar--booked{background:var(--mt-gray-bg);color:var(--mt-muted)}
+.mt-tl__hint{padding:4px 18px 14px;margin:0}
+
+@media(prefers-reduced-motion:reduce){.mt-mday,.mt-tl__track{transition:none}}
+
+.mt-card__head .mt-btn{white-space:nowrap;flex:none}
+
+/* Clashes: say what is taken (room or Zoom) right on the time, not only in a tooltip */
+.mt-slot:disabled{text-decoration:none}
+.mt-slot:disabled .mt-slot__t{text-decoration:line-through}
+.mt-slot.has-why{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding-top:6px;padding-bottom:6px}
+.mt-slot__why{font-size:10.5px;font-weight:600;line-height:1.2;color:var(--mt-muted)}
+.mt-slot.is-zoomed{border-style:dashed;border-color:color-mix(in srgb,var(--mt-blue) 45%,var(--mt-line))}
+.mt-slot.is-zoomed .mt-slot__why{color:var(--mt-blue)}
+.mt-note{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5}
+.mt-note b{display:block;margin-bottom:2px;font-size:13px}
+.mt-note--zoom{background:var(--mt-blue-bg);color:var(--mt-blue)}
+.mt-note--warn{background:var(--mt-amber-bg);color:var(--mt-amber);font-weight:600}
+.mt-note__list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.mt-note__list i{font-style:normal;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--mt-blue) 16%,transparent);font-weight:600}
+.mt-linkbtn{border:0;background:transparent;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
+.mt-linkbtn:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
+/* Zoom used by a room meeting: same slot on the Zoom row, drawn as an outline so it reads as "borrowed" */
+.mt-bar--mirror{background:transparent!important;border:1.5px dashed var(--sc);border-left-width:4px;border-left-style:solid;color:var(--mt-text)}
+
+/* Two-line schedule bars: time on top, subject (or the room that is using Zoom) below */
+.mt-bar{height:40px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;line-height:1.25;padding:0 8px}
+.mt-bar__t{display:flex;align-items:center;gap:4px;font-size:11px;font-variant-numeric:tabular-nums}
+.mt-bar__t b{flex:none}
+.mt-bar__s{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.mt-cam{flex:none;color:var(--mt-blue)}
+.mt-bar--mirror .mt-bar__s{font-weight:700}
+.mt-tl__legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:6px 18px 14px;font-size:12px;color:var(--mt-muted)}
+.mt-tl__legend span{display:inline-flex;align-items:center;gap:6px}
+.mt-key__dash{display:inline-block;width:22px;height:12px;border:1.5px dashed var(--mt-blue);border-left:3px solid var(--mt-blue);border-radius:4px}
+.mt-key__ot{display:inline-block;width:22px;height:12px;border-radius:3px;background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(127,127,127,.35) 3px 4px);border:1px solid var(--mt-line)}
+
+/* Let the name use two lines so "Conference Room" is never cut to "Confere…" */
+.mt-bar{height:52px;padding:0 7px}
+.mt-bar__s{white-space:normal;overflow-wrap:break-word;word-break:normal;font-size:11.5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.25}

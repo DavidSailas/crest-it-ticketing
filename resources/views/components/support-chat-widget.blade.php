@@ -81,8 +81,7 @@
             :disabled="sending"
         ></textarea>
         <button type="submit"
-            class="shrink-0 px-4 py-2.5 rounded-lg text-white text-sm font-semibold shadow-sm transition disabled:opacity-50"
-            style="background-color:#1a6b3c;" onmouseover="this.style.backgroundColor='#145530'" onmouseout="this.style.backgroundColor='#1a6b3c'"
+            class="btn btn-primary shrink-0"
             :disabled="sending || draft.trim() === ''">
             <span x-show="!sending">Send</span>
             <span x-show="sending">Sending…</span>

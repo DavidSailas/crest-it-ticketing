@@ -8,7 +8,7 @@
     'title',
     'message',
     'confirmLabel' => 'Delete',
-    'confirmClass' => 'bg-red-600 hover:bg-red-700',
+    'confirmClass' => 'btn-danger-solid',
     'cancelLabel' => 'Cancel',
     'triggerLabel' => 'Delete',
     'triggerClass' => 'text-red-500 hover:underline font-medium text-xs',
@@ -80,7 +80,7 @@
             data-autofocus
             x-on:click="$dispatch('close')"
             x-bind:disabled="busy"
-            class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 disabled:opacity-60 sm:py-2"
+            class="btn btn-secondary"
         >
             {{ $cancelLabel }}
         </button>
@@ -89,7 +89,7 @@
             type="submit"
             @if($form) form="{{ $form }}" x-on:click="setTimeout(() => busy = true)" @endif
             x-bind:disabled="busy"
-            class="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 sm:py-2 {{ $t['ring'] }} {{ $confirmClass }}"
+            class="btn {{ $confirmClass }}"
         >
             <svg x-show="busy" x-cloak class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

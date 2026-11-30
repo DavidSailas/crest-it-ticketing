@@ -73,8 +73,7 @@
     </div>
 
     <div class="flex items-center gap-4 pt-2">
-        <button type="submit" class="px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition"
-            style="background-color:#1a6b3c;" onmouseover="this.style.backgroundColor='#145530'" onmouseout="this.style.backgroundColor='#1a6b3c'">
+        <button type="submit" class="btn btn-primary">
             Save Changes
         </button>
 

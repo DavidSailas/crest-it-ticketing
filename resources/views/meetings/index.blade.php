@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/meetings.css') }}?v={{ @filemtime(public_path('css/meetings.css')) }}">
     <script src="{{ asset('js/meetings.js') }}?v={{ @filemtime(public_path('js/meetings.js')) }}"></script>
 
-    <div class="mt-scope" x-data="meetingsPage(@js($config), @js(old()))" x-init="init()" x-cloak>
+    <div class="mt-scope" x-data="meetingsPage(@js($config), @js(old()))" x-init="init()" @keydown.escape.window="if (panel === 'book') closePanel()" x-cloak>
         <div class="mt-wrap">
 
             <div class="mt-top">
@@ -37,74 +37,149 @@
 
             <div class="mt-grid">
 
-                {{-- ───────── Calendar ───────── --}}
-                <div class="mt-card">
-                    <div class="mt-card__head">
-                        <h3 x-text="monthLabel"></h3>
-                        <div class="mt-nav">
-                            <button type="button" class="mt-btn mt-btn--sm" @click="goToday()">Today</button>
-                            <button type="button" class="mt-iconbtn" :disabled="!canPrev" @click="shift(-1)" aria-label="Previous month">
-                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                            </button>
-                            <button type="button" class="mt-iconbtn" :disabled="!canNext" @click="shift(1)" aria-label="Next month">
-                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                            </button>
+                {{-- ───────── Left: month picker + spaces ───────── --}}
+                <div class="mt-side">
+                    <div class="mt-card mt-mini">
+                        <div class="mt-mini__head">
+                            <div class="mt-cal__title">
+                                <h3 x-text="monthLabel"></h3>
+                                <p class="mt-cal__sub" x-text="monthSummary"></p>
+                            </div>
+                            <div class="mt-nav mt-navgroup">
+                                <button type="button" class="mt-iconbtn" :disabled="!canPrev" @click="shift(-1)" aria-label="Previous month">
+                                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                                </button>
+                                <button type="button" class="mt-navgroup__today" @click="goToday()">Today</button>
+                                <button type="button" class="mt-iconbtn" :disabled="!canNext" @click="shift(1)" aria-label="Next month">
+                                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mt-mini__grid">
+                            <template x-for="d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']" :key="d">
+                                <div class="mt-mdow" x-text="d"></div>
+                            </template>
+                            <template x-for="cell in miniGrid" :key="cell.date">
+                                <button type="button" class="mt-mday"
+                                        :class="{ 'is-out': !cell.inMonth, 'is-today': cell.isToday, 'is-selected': cell.date === selected, 'is-off': !cell.bookable, 'is-past': cell.isPast, 'is-closed': cell.closed }"
+                                        @click="selectDay(cell)"
+                                        :aria-label="longDate(cell.date) + (cell.events.length ? ', ' + cell.events.length + (cell.events.length === 1 ? ' meeting' : ' meetings') : '')"
+                                        :aria-pressed="cell.date === selected"
+                                        :aria-current="cell.isToday ? 'date' : false">
+                                    <span class="mt-mday__n" x-text="cell.day"></span>
+                                    <span class="mt-mday__dots">
+                                        <template x-for="e in cell.events.slice(0,3)" :key="e.id"><i class="mt-dot" :class="'mt-dot--' + (e.anon ? 'completed' : e.status)"></i></template>
+                                    </span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <div class="mt-legend">
+                            <div class="mt-legend__keys" aria-label="Meeting status colours">
+                                <span><i class="mt-dot mt-dot--pending"></i> Awaiting</span>
+                                <span><i class="mt-dot mt-dot--confirmed"></i> Confirmed</span>
+                                <span><i class="mt-dot mt-dot--completed"></i> Completed</span>
+                            </div>
+                            <div class="mt-legend__hours">
+                                <span class="mt-pill">
+                                    <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+                                    <span x-text="clock(cfg.regularStart) + ' – ' + clock(cfg.regularEnd) + ', ' + daysLabel"></span>
+                                </span>
+                                <span class="mt-pill" x-show="hasOvertime">Overtime bookable</span>
+                                <span class="mt-pill" x-show="closedLabel" x-text="closedLabel.charAt(0).toUpperCase() + closedLabel.slice(1)"></span>
+                            </div>
                         </div>
                     </div>
-                    <div class="mt-filter" x-show="cfg.spaces.length">
-                        <button type="button" :class="spaceFilter === 'all' && 'is-on'" @click="spaceFilter = 'all'" x-text="cfg.manager ? 'All spaces' : 'My meetings'"></button>
-                        <template x-for="s in cfg.spaces" :key="s.id">
-                            <button type="button" :class="spaceFilter === s.id && 'is-on'" @click="spaceFilter = s.id">
-                                <i class="mt-swatch" :style="'background:' + s.color"></i><span x-text="s.full_name"></span>
-                            </button>
-                        </template>
-                    </div>
-                    <p class="mt-hint" style="padding:8px 18px 0;margin:0" x-show="!cfg.manager && spaceFilter !== 'all'">Showing everything booked in this space. Other people's meetings appear only as “Booked”.</p>
 
-                    <div class="mt-cal">
-                        <template x-for="d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']" :key="d">
-                            <div class="mt-dow" x-text="d"></div>
-                        </template>
-                        <template x-for="cell in grid" :key="cell.date">
-                            <button type="button" class="mt-day"
-                                    :class="{ 'is-out': !cell.inMonth, 'is-today': cell.isToday, 'is-selected': cell.date === selected, 'is-off': !cell.bookable }"
-                                    @click="selectDay(cell)" :aria-label="longDate(cell.date)">
-                                <span class="mt-day__n" x-text="cell.day"></span>
-                                <template x-for="e in cell.events.slice(0,2)" :key="e.id">
-                                    <span class="mt-chip" :class="'mt-chip--' + (e.anon ? 'booked' : e.status)" :style="'border-left:3px solid ' + e.space_color" x-text="startTime(e) + ' ' + e.subject"></span>
-                                </template>
-                                <span class="mt-more" x-show="cell.events.length > 2" x-text="'+' + (cell.events.length - 2) + ' more'"></span>
-                                <span class="mt-dots">
-                                    <template x-for="e in cell.events.slice(0,4)" :key="e.id"><span class="mt-dot" :class="'mt-dot--' + (e.anon ? 'completed' : e.status)" :style="'box-shadow:0 0 0 2px ' + e.space_color"></span></template>
-                                </span>
+                    <div class="mt-card" x-show="cfg.spaces.length">
+                        <div class="mt-card__head"><h3>Spaces</h3></div>
+                        <div class="mt-spacelist" role="group" aria-label="Filter by space">
+                            <button type="button" class="mt-spacerow" :class="spaceFilter === 'all' && 'is-on'" :aria-pressed="spaceFilter === 'all'" @click="spaceFilter = 'all'">
+                                <i class="mt-swatch mt-swatch--all"></i><span x-text="cfg.manager ? 'All spaces' : 'My meetings'"></span>
                             </button>
-                        </template>
-                    </div>
-
-                    <div class="mt-legend">
-                        <span><i class="mt-dot mt-dot--pending"></i> Awaiting confirmation</span>
-                        <span><i class="mt-dot mt-dot--confirmed"></i> Confirmed</span>
-                        <span><i class="mt-dot mt-dot--completed"></i> Completed</span>
-                        <span style="margin-left:auto">Office hours <span x-text="clock(cfg.regularStart) + ' – ' + clock(cfg.regularEnd)"></span>, <span x-text="daysLabel"></span><span x-show="hasOvertime"> · overtime bookable</span><span x-show="closedLabel" x-text="' · ' + closedLabel"></span></span>
+                            <template x-for="s in cfg.spaces" :key="s.id">
+                                <button type="button" class="mt-spacerow" :class="spaceFilter === s.id && 'is-on'" :aria-pressed="spaceFilter === s.id" @click="spaceFilter = s.id">
+                                    <i class="mt-swatch" :style="'background:' + s.color"></i>
+                                    <span x-text="s.full_name"></span>
+                                    <small x-text="s.virtual ? 'Online' : (s.branch_name || 'Room')"></small>
+                                </button>
+                            </template>
+                        </div>
+                        <p class="mt-hint" style="padding:0 16px 12px;margin:0" x-show="!cfg.manager && spaceFilter !== 'all'">Other people's meetings appear only as “Booked”.</p>
                     </div>
                 </div>
 
-                {{-- ───────── Right side: agenda or booking ───────── --}}
+                {{-- ───────── Right: the day's schedule, or the booking form ───────── --}}
                 <div class="mt-stack">
 
-                    {{-- Agenda of the picked day --}}
-                    <div class="mt-card" x-show="panel === 'agenda'">
+                    {{-- Schedule of the picked day: one row per space, time runs left to right --}}
+                    <div class="mt-card" id="mt-agenda" x-show="panel === 'agenda'">
                         <div class="mt-card__head">
-                            <h3 x-text="longDate(selected)"></h3>
-                            <button type="button" class="mt-btn mt-btn--sm" x-show="isBookable(selected)" @click="openBook()">Book this day</button>
+                            <div class="mt-cal__title">
+                                <h3 x-text="longDate(selected)"></h3>
+                                <p class="mt-cal__sub" x-text="daySummary"></p>
+                            </div>
+                            <button type="button" class="mt-btn mt-btn--primary mt-btn--sm" x-show="isBookable(selected)" @click="openBook()">
+                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                                Book this day
+                            </button>
                         </div>
-                        <template x-if="dayEvents.length === 0">
+
+                        <template x-if="!timeline.show">
                             <div class="mt-card__body">
                                 <div class="mt-empty">
-                                    <span x-text="isBookable(selected) ? 'Nothing booked on this day yet.' : (selected < cfg.today ? 'This day has passed.' : 'Meetings can only be booked on working days within the next ' + cfg.maxDays + ' days.')"></span>
+                                    <span x-text="selected < cfg.today ? 'This day has passed.' : 'Meetings can only be booked on working days within the next ' + cfg.maxDays + ' days.'"></span>
                                 </div>
                             </div>
                         </template>
+
+                        <template x-if="timeline.show">
+                            <div>
+                                <div class="mt-tl" role="group" aria-label="Schedule by space">
+                                    <div class="mt-tl__inner">
+                                        <div class="mt-tl__axis">
+                                            <div></div>
+                                            <div class="mt-tl__ticks">
+                                                <template x-for="(h, i) in timeline.hours" :key="h.left">
+                                                    <span class="mt-tl__tick" :class="i === 0 ? 'is-first' : (i === timeline.hours.length - 1 ? 'is-last' : '')" :style="'left:' + h.left + '%'" x-text="h.label"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <template x-for="r in timeline.rows" :key="r.space.id">
+                                            <div class="mt-tl__row">
+                                                <button type="button" class="mt-tl__label" :disabled="!isBookable(selected)" @click="bookRow(r.space)" :title="isBookable(selected) ? 'Book ' + r.space.full_name : ''">
+                                                    <i class="mt-swatch" :style="'background:' + r.space.color"></i>
+                                                    <span><b x-text="r.space.full_name"></b><small x-text="r.space.virtual ? (r.space.concurrent > 1 ? r.space.concurrent + ' accounts' : 'One meeting at a time') : (r.space.capacity ? 'Seats ' + r.space.capacity : 'Room')"></small></span>
+                                                </button>
+                                                <div class="mt-tl__track" :class="isBookable(selected) && 'is-free'" :style="'height:' + (r.lanes * 60 + 10) + 'px'" @click="bookRow(r.space)">
+                                                    <template x-for="o in timeline.ot" :key="o.left"><i class="mt-tl__ot" :style="'left:' + o.left + '%;width:' + o.width + '%'"></i></template>
+                                                    <template x-for="g in timeline.lines" :key="g"><i class="mt-tl__line" :style="'left:' + g + '%'"></i></template>
+                                                    <template x-for="b in r.items" :key="b.e.id + (b.mirror ? '-zoom' : '')">
+                                                        <div class="mt-bar" :class="['mt-bar--' + (b.e.anon ? 'booked' : b.e.status), b.mirror && 'mt-bar--mirror']"
+                                                             :style="'left:' + b.left + '%;width:' + b.width + '%;top:' + (5 + b.lane * 60) + 'px;--sc:' + (b.mirror ? r.space.color : b.e.space_color)"
+                                                             :title="barTitle(b)" @click.stop>
+                                                            <span class="mt-bar__t">
+                                                                <svg class="mt-cam" x-show="b.mirror || b.e.uses_zoom" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-4v12l-7-4z"/></svg>
+                                                                <b x-text="barTime(b.e)"></b>
+                                                            </span>
+                                                            <span class="mt-bar__s" x-text="barText(b)"></span>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                                <div class="mt-tl__legend">
+                                    <span x-show="isBookable(selected)">Click a space to book it for this day.</span>
+                                    <span><svg class="mt-cam" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-4v12l-7-4z"/></svg> Zoom is added to this meeting</span>
+                                    <span><i class="mt-key__dash"></i> Zoom is busy because of the room shown</span>
+                                    <span x-show="timeline.ot.length"><i class="mt-key__ot"></i> Overtime hours</span>
+                                </div>
+                            </div>
+                        </template>
+
                         <template x-for="m in dayEvents" :key="m.id">
                             <div class="mt-item">
                                 <div class="mt-item__main">
@@ -121,14 +196,14 @@
                     </div>
 
                     {{-- Booking / rescheduling --}}
-                    <div class="mt-card" x-show="panel === 'book'">
+                    <div class="mt-card mt-sheet" id="mt-book" x-show="panel === 'book'">
                         <div class="mt-card__head">
                             <h3 x-text="mode === 'reschedule' ? 'Move this meeting' : 'Book a meeting'"></h3>
-                            <button type="button" class="mt-iconbtn" @click="closePanel()" aria-label="Close">
+                            <button type="button" class="mt-iconbtn mt-sheet__close" @click="closePanel()" aria-label="Close">
                                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
                             </button>
                         </div>
-                        <form method="POST" :action="mode === 'reschedule' ? url('reschedule', target.id) : cfg.urls.store" class="mt-card__body">
+                        <form method="POST" :action="mode === 'reschedule' ? url('reschedule', target.id) : cfg.urls.store" class="mt-card__body mt-sheet__body" x-ref="sheetForm">
                             @csrf
                             <template x-if="mode === 'reschedule'"><input type="hidden" name="_method" value="PATCH"></template>
                             <input type="hidden" name="date" :value="selected">
@@ -232,12 +307,23 @@
                                x-text="[currentSpace.longest ? (currentSpace.name + ' can be booked for up to ' + durLabel(currentSpace.longest) + ' at a time.') : '', currentSpace.buffer_minutes ? ('A ' + currentSpace.buffer_minutes + '-minute gap is kept after each meeting.') : ''].join(' ').trim()"></p>
 
                             <div class="mt-field">
-                                <span class="mt-label">1. Pick a day on the calendar, then a start time</span>
+                                <span class="mt-label">1. Pick a day<span class="mt-only-desk"> on the calendar</span>, then a start time</span>
+                                <div class="mt-daystrip" x-ref="dayStrip" role="group" aria-label="Pick a day">
+                                    <template x-for="d in dayStrip" :key="d.date">
+                                        <button type="button" class="mt-daychip" :class="selected === d.date && 'is-on'" :aria-pressed="selected === d.date" @click="pickDate(d.date)">
+                                            <small x-text="d.dow"></small><b x-text="d.day"></b><small x-text="d.mon"></small>
+                                        </button>
+                                    </template>
+                                </div>
+                                <label class="mt-otherdate">
+                                    <span>Need another date?</span>
+                                    <input type="date" :min="cfg.today" :max="cfg.maxDate" :value="selected" @change="pickDate($event.target.value)">
+                                </label>
                                 <div class="mt-picked" x-show="isBookable(selected)">
                                     <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25"/></svg>
                                     <span x-text="longDate(selected)"></span>
                                 </div>
-                                <div class="mt-empty" x-show="!isBookable(selected)">Choose a working day in the calendar. Past days and Sundays can't be booked.</div>
+                                <div class="mt-empty" x-show="!isBookable(selected)">Choose a working day<span class="mt-only-desk"> in the calendar</span>. Past days and closed days can't be booked.</div>
 
                                 <div x-show="isBookable(selected)">
                                     <div class="mt-hint" x-show="loading">Checking who is free…</div>
@@ -248,11 +334,23 @@
                                                 <div class="mt-slotgroup"><span x-text="g.name"></span><span class="mt-ot" x-show="g.overtime">OT</span></div>
                                                 <div class="mt-slots">
                                                     <template x-for="s in g.slots" :key="s.time">
-                                                        <button type="button" class="mt-slot" :class="form.time === s.time && 'is-on'" :disabled="!s.available" :title="s.reason || ''" @click="pickStart(s)" x-text="s.label"></button>
+                                                        <button type="button" class="mt-slot" :class="[form.time === s.time && 'is-on', !s.available && captionFor(s) && 'has-why', s.blocker === 'zoom' && 'is-zoomed']" :disabled="!s.available" :title="s.reason || ''" @click="pickStart(s)">
+                                                            <span class="mt-slot__t" x-text="s.label"></span>
+                                                            <small class="mt-slot__why" x-show="!s.available && captionFor(s)" x-text="captionFor(s)"></small>
+                                                        </button>
                                                     </template>
                                                 </div>
                                             </div>
                                         </template>
+                                        <div class="mt-note mt-note--warn" x-show="timeNote" x-text="timeNote"></div>
+                                        <div class="mt-note mt-note--zoom" x-show="zoomBlocked">
+                                            <b>Some times say “Zoom in use”.</b>
+                                            <span>The room is free then, but every Zoom account is already taken. Pick another time<span x-show="mode === 'new'">, or </span><button type="button" class="mt-linkbtn" x-show="mode === 'new'" @click="setOnline('none')">book without Zoom</button><span x-show="mode === 'new'"> to see them.</span><span x-show="mode !== 'new'">.</span></span>
+                                            <span class="mt-note__list" x-show="zoomBusy.length">
+                                                Zoom is in use:
+                                                <template x-for="z in zoomBusy" :key="z.label"><i x-text="z.label"></i></template>
+                                            </span>
+                                        </div>
                                         <p class="mt-hint" x-show="slots.length && selected === cfg.today && cfg.minNotice > 0" style="margin-top:10px">Today, times that start within the next <span x-text="cfg.minNotice"></span> minutes can’t be booked.</p>
                                         <p class="mt-hint" x-show="slots.length && hasOvertime" style="margin-top:10px">Regular hours are <span x-text="clock(cfg.regularStart) + ' – ' + clock(cfg.regularEnd)"></span>. Times outside them are booked as overtime (OT).</p>
                                         <div class="mt-field" style="margin-top:16px" x-show="form.time">
@@ -264,6 +362,7 @@
                                                     </button>
                                                 </template>
                                             </div>
+                                            <p class="mt-hint" x-show="limitNote" x-text="limitNote" style="margin-top:8px"></p>
                                             <div class="mt-picked" style="margin-top:12px" x-show="form.end">
                                                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                                 <span x-text="summary"></span><span class="mt-ot" x-show="isOvertime">OT</span>
@@ -298,9 +397,13 @@
                                 </div>
                             </template>
 
-                            <button type="submit" class="mt-btn mt-btn--primary" style="width:100%;justify-content:center;padding:11px" :disabled="!canSubmit"
-                                    x-text="mode === 'reschedule' ? 'Move meeting' : 'Request meeting'"></button>
-                            <p class="mt-hint" style="text-align:center" x-show="mode === 'new'">Your request is sent to IT as a ticket. The time is held for you until IT accepts it.</p>
+                            <p class="mt-hint mt-foot__note" x-show="mode === 'new' && canSubmit">Your request is sent to IT as a ticket. The time is held for you until IT accepts it.</p>
+                            <div class="mt-sheetfoot">
+                                <p class="mt-foot__sum" x-show="form.time && form.end" x-text="shortSummary"></p>
+                                <p class="mt-foot__need" x-show="!canSubmit && whatsMissing" x-text="whatsMissing" role="status"></p>
+                                <button type="submit" class="mt-btn mt-btn--primary mt-foot__btn" :disabled="!canSubmit"
+                                        x-text="mode === 'reschedule' ? 'Move meeting' : 'Request meeting'"></button>
+                            </div>
                         </form>
                     </div>
 

@@ -22,7 +22,7 @@
         <div class="px-4 py-8 text-center">
             <p class="text-sm font-medium text-slate-700">No partner companies yet</p>
             <p class="mt-0.5 text-sm text-slate-500">Add your first partner and their tickets will be tracked here.</p>
-            <a href="{{ route('companies.index') }}" class="mt-3 inline-block rounded-lg bg-brand-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700">Add a company</a>
+            <a href="{{ route('companies.index') }}" class="btn btn-primary mt-3 inline-block">Add a company</a>
         </div>
     @else
         <div class="hidden border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[11px] font-semibold text-slate-500 sm:grid {{ $cols }} sm:gap-3" aria-hidden="true">

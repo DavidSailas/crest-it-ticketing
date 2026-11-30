@@ -427,11 +427,10 @@
                     </div>
 
                     <div class="flex justify-end gap-3 pt-2 border-t border-gray-100">
-                        <a href="{{ session('list_url.tickets', route('tickets.index')) }}" class="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">Cancel</a>
+                        <a href="{{ session('list_url.tickets', route('tickets.index')) }}" class="btn btn-secondary">Cancel</a>
                         <button type="submit" :disabled="!targetProfileComplete"
                             :title="!targetProfileComplete ? 'No profile has a department/office to route with — see the note above.' : ''"
-                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-                            style="background-color:#1a6b3c;" onmouseover="this.style.backgroundColor='#145530'" onmouseout="this.style.backgroundColor='#1a6b3c'">
+                            class="btn btn-primary">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Submit Ticket
                         </button>

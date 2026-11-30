@@ -5,7 +5,7 @@
             <div class="flex gap-2" x-data="{ showExport: false }">
                 <div class="relative">
                     <button @click="showExport = !showExport" @click.outside="showExport = false"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">
+                            class="btn btn-secondary">
                         Export
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                     </button>
@@ -27,19 +27,19 @@
                 </div>
                 <form id="import-form" method="POST" action="{{ route('admin.users.import') }}" enctype="multipart/form-data">
                     @csrf
-                    <label class="inline-block px-3.5 py-2 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50 cursor-pointer">
+                    <label class="btn btn-secondary">
                         Import CSV/Excel
                         <input type="file" name="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="if (this.files.length) this.form.submit()">
                     </label>
                 </form>
                 @php $noEmailCount = \App\Models\User::whereNull('suspended_at')->where(fn ($q) => $q->whereNull('email')->orWhere('email', ''))->count(); @endphp
-                <a href="{{ route('admin.users.emails') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">
+                <a href="{{ route('admin.users.emails') }}" class="btn btn-secondary">
                     Email addresses
                     @if($noEmailCount > 0)
                         <span class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white" title="{{ $noEmailCount }} without an email">{{ $noEmailCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('admin.users.create') }}" class="inline-flex items-center gap-2 px-4 py-2 text-white rounded-lg text-sm font-semibold shadow-sm" style="background-color:#1a6b3c;">
+                <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     Add User
                 </a>
@@ -111,8 +111,8 @@
                             <option value="all_time">All time</option>
                         </select>
                     </div>
-                    <a :href="excel + '?range=' + range" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 transition">Excel</a>
-                    <a :href="pdf + '?range=' + range" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-white shadow-sm hover:opacity-90 transition" style="background-color:#1a6b3c;">PDF</a>
+                    <a :href="excel + '?range=' + range" class="btn btn-secondary">Excel</a>
+                    <a :href="pdf + '?range=' + range" class="btn btn-primary">PDF</a>
                     <a href="{{ route('admin.reports.index') }}#{{ $reportTeam }}-report" class="px-2 py-2 text-sm text-green-700 hover:underline">View on Reports</a>
                 </div>
             </div>

@@ -71,12 +71,11 @@
 
         <div class="flex flex-col sm:flex-row gap-3 mt-6">
             <a href="{{ route('tickets.show', $ticket) }}"
-               class="flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition"
-               style="background-color:#1a6b3c;" onmouseover="this.style.backgroundColor='#145530'" onmouseout="this.style.backgroundColor='#1a6b3c'">
+               class="btn btn-primary flex-1 text-center">
                 View Ticket Details
             </a>
             <a href="{{ route('tickets.index') }}"
-               class="flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-50">
+               class="btn btn-secondary flex-1 text-center">
                 Back to My Tickets
             </a>
         </div>

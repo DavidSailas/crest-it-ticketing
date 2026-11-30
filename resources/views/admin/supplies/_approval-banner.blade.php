@@ -38,8 +38,7 @@
                 </div>
             </div>
             <a href="{{ route('supplies.requests', ['show' => 'approval']) }}"
-               class="inline-flex shrink-0 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm sm:py-2"
-               style="background-color:#1a6b3c;">Review &amp; approve</a>
+               class="btn btn-primary shrink-0">Review &amp; approve</a>
         </div>
     </div>
 @endif
