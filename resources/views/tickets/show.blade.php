@@ -41,6 +41,7 @@
                     initialComments: {{ $ticket->comments->sortBy('created_at')->values()->map(fn($c) => [
                         'id' => $c->id,
                         'body' => $c->body,
+                        'images' => $c->imageList(),
                         'author_name' => $c->author->name,
                         'author_avatar' => $c->author->avatar_url,
                         'author_id' => $c->user_id,
@@ -91,7 +92,15 @@
                                           x-text="comment.is_it ? 'IT Support' : 'Requester'"></span>
                                     <span class="cm__time text-xs text-gray-400" x-text="formatDateTime(comment.created_at)"></span>
                                 </div>
-                                <p class="cm__body text-sm text-gray-700 mt-1 whitespace-pre-line break-words leading-relaxed" x-text="comment.body"></p>
+                                <p class="cm__body text-sm text-gray-700 mt-1 whitespace-pre-line break-words leading-relaxed" x-show="comment.body" x-text="comment.body"></p>
+                                {{-- Screenshots / photos sent with the message: click to view full size --}}
+                                <div class="cm-imgs" :class="comment.images.length === 1 && 'cm-imgs--one'" x-show="comment.images && comment.images.length">
+                                    <template x-for="(img, i) in comment.images" :key="img.url">
+                                        <button type="button" class="cm-img" @click="openImage(comment.images, i)" :aria-label="'View image ' + img.name">
+                                            <img :src="img.url" :alt="img.name" loading="lazy">
+                                        </button>
+                                    </template>
+                                </div>
                                 <span class="cm__time-m" x-text="formatShort(comment.created_at)"></span>
                             </div>
                         </div>
@@ -101,6 +110,25 @@
                 <div data-live="composer" data-hash="{{ $ticket->threadHash() }}">
                     @include('tickets.partials.live-composer')
                 </div>
+
+                {{-- Full-size viewer for the pictures in the conversation --}}
+                <template x-teleport="body">
+                    <div x-show="lightbox" x-cloak x-transition.opacity.duration.150ms class="cm-lb" role="dialog" aria-modal="true" aria-label="Image viewer"
+                         @click.self="closeImage()"
+                         @keydown.window.escape="closeImage()"
+                         @keydown.window.arrow-left="lightbox && stepImage(-1)"
+                         @keydown.window.arrow-right="lightbox && stepImage(1)">
+                        <template x-if="lightbox">
+                            <img :src="lightbox.images[lightbox.index].url" :alt="lightbox.images[lightbox.index].name">
+                        </template>
+                        <button type="button" class="cm-lb__btn cm-lb__close" @click="closeImage()" aria-label="Close">&times;</button>
+                        <button type="button" class="cm-lb__btn cm-lb__prev" x-show="lightbox && lightbox.images.length > 1" @click="stepImage(-1)" aria-label="Previous image">&lsaquo;</button>
+                        <button type="button" class="cm-lb__btn cm-lb__next" x-show="lightbox && lightbox.images.length > 1" @click="stepImage(1)" aria-label="Next image">&rsaquo;</button>
+                        <template x-if="lightbox">
+                            <a class="cm-lb__open" :href="lightbox.images[lightbox.index].url" target="_blank" rel="noopener">Open original</a>
+                        </template>
+                    </div>
+                </template>
             </div>
             </div>
         </div>
@@ -155,6 +183,50 @@
             })();
         </script>
 
+        <style>
+            /* ---- Pictures in comments: preview strip, paperclip, thread thumbnails, full-size viewer ---- */
+            .cm-att-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+            .cm-att { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid #d1d5db; background: #fff; }
+            .cm-att img { display: block; width: 100%; height: 100%; object-fit: cover; }
+            .cm-att__x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 9999px; background: rgba(17, 24, 39, .78); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+            .cm-att__x:hover { background: #b91c1c; }
+            .cm-att-count { margin-left: 2px; font-size: 12px; color: #6b7280; }
+            .cm-att-error { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; line-height: 1.4; }
+            .cm-composer--drag { outline: 2px dashed #1a6b3c; outline-offset: -6px; background: #f0fdf4 !important; }
+            .cm-attach { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-size: 13px; font-weight: 600; cursor: pointer; }
+            .cm-attach:hover:not(:disabled) { background: #f3f4f6; }
+            .cm-attach:disabled { opacity: .5; cursor: not-allowed; }
+            .cm-attach svg { width: 16px; height: 16px; flex: none; }
+            .cm-quick { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 5px 12px; border-radius: 9999px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+            .cm-quick:hover { background: #dcfce7; }
+
+            .cm-imgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+            .cm-img { display: block; padding: 0; border: 1px solid rgba(0, 0, 0, .12); border-radius: 10px; overflow: hidden; background: #f3f4f6; cursor: zoom-in; }
+            .cm-img img { display: block; width: 112px; height: 112px; object-fit: cover; transition: opacity .12s; }
+            .cm-img:hover img { opacity: .9; }
+            .cm-imgs--one .cm-img { max-width: 100%; }
+            .cm-imgs--one .cm-img img { width: auto; height: auto; max-width: min(320px, calc(100vw - 7rem)); max-height: 220px; }
+
+            .cm-lb { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 56px 16px 48px; background: rgba(10, 15, 20, .9); }
+            .cm-lb img { display: block; max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+            .cm-lb__btn { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 9999px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+            .cm-lb__btn:hover { background: rgba(255, 255, 255, .26); }
+            .cm-lb__close { top: 10px; right: 12px; font-size: 28px; }
+            .cm-lb__prev { left: 12px; top: 50%; transform: translateY(-50%); }
+            .cm-lb__next { right: 12px; top: 50%; transform: translateY(-50%); }
+            .cm-lb__open { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: #e5e7eb; font-size: 13px; text-decoration: underline; }
+
+            html.dark .cm-att { border-color: #2a3542; background: #171e26; }
+            html.dark .cm-att-count { color: #9aa8b8; }
+            html.dark .cm-att-error { background: #3a1d22; color: #fca5a5; }
+            html.dark .cm-composer--drag { background: #12261b !important; outline-color: #34c782; }
+            html.dark .cm-attach { border-color: #2a3542; background: #1b232c; color: #d5dce5; }
+            html.dark .cm-attach:hover:not(:disabled) { background: #212c38; }
+            html.dark .cm-quick { border-color: #1f5c3a; background: #12261b; color: #7ee2ae; }
+            html.dark .cm-quick:hover { background: #17331f; }
+            html.dark .cm-img { border-color: #2a3542; background: #1b232c; }
+        </style>
+
         <script>
             function ticketComments({ ticketId, pollUrl, sendUrl, currentUserId, latestId, initialComments }) {
                 return {
@@ -163,6 +235,13 @@
                     draft: '',
                     sending: false,
                     pollTimer: null,
+                    files: [],          // pictures waiting to be sent: { id, file, name, url }
+                    fileSeq: 0,
+                    error: '',
+                    dragging: false,
+                    lightbox: null,     // { images, index } while a picture is open full size
+
+                    get canSend() { return !this.sending && (this.draft.trim() !== '' || this.files.length > 0); },
 
                     init() {
                         this.pollTimer = setInterval(() => this.poll(), 4000);
@@ -187,6 +266,83 @@
                         return d.toDateString() === new Date().toDateString()
                             ? t
                             : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t;
+                    },
+
+                    // ---- Pictures: paperclip, paste (Ctrl+V), drag and drop ----------------------------------
+                    pickFiles(e) { this.addFiles(e.target.files); e.target.value = ''; },
+
+                    onPaste(e) {
+                        const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
+                        if (!files.length || e.clipboardData.getData('text')) return;   // plain text paste: leave it alone
+                        e.preventDefault();
+                        const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+                        this.addFiles(files.map((f, i) => new File([f], `screenshot-${stamp}${files.length > 1 ? '-' + (i + 1) : ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type })));
+                    },
+
+                    onDrop(e) {
+                        this.dragging = false;
+                        this.addFiles(e.dataTransfer?.files || []);
+                    },
+
+                    async addFiles(list) {
+                        this.error = '';
+                        const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+                        for (const original of Array.from(list)) {
+                            if (!allowed.includes(original.type)) { this.error = 'Only JPG, PNG, GIF or WebP pictures can be attached.'; continue; }
+                            if (this.files.length >= 4) { this.error = 'You can send up to 4 images at a time.'; break; }
+                            const file = await this.shrink(original);
+                            if (file.size > 10 * 1024 * 1024) { this.error = `"${original.name}" is larger than 10 MB.`; continue; }
+                            this.files.push({ id: ++this.fileSeq, file, name: original.name, url: URL.createObjectURL(file) });
+                        }
+                    },
+
+                    // Big phone photos and 4K screenshots are scaled down before upload: faster, and far less likely
+                    // to hit the server's upload limit. Small pictures and GIFs are sent untouched.
+                    async shrink(file) {
+                        if (file.type === 'image/gif') return file;
+                        try {
+                            const bmp = await createImageBitmap(file);
+                            const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+                            if (scale === 1 && file.size <= 2.5 * 1024 * 1024) { bmp.close?.(); return file; }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = Math.round(bmp.width * scale);
+                            canvas.height = Math.round(bmp.height * scale);
+                            canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+                            bmp.close?.();
+                            const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                            const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.86));
+                            if (!blob || blob.size >= file.size) return file;
+                            return new File([blob], file.name.replace(/\.[^.]+$/, '') + (type === 'image/png' ? '.png' : '.jpg'), { type });
+                        } catch (e) {
+                            return file;
+                        }
+                    },
+
+                    removeFile(id) {
+                        const f = this.files.find(x => x.id === id);
+                        if (f) URL.revokeObjectURL(f.url);
+                        this.files = this.files.filter(x => x.id !== id);
+                        this.error = '';
+                    },
+
+                    clearFiles() {
+                        this.files.forEach(f => URL.revokeObjectURL(f.url));
+                        this.files = [];
+                    },
+
+                    // IT only: one tap writes the "please send a screenshot" request, ready to edit and send
+                    askForScreenshot() {
+                        this.draft = 'Could you please send a screenshot of the problem? You can paste it here with Ctrl+V, or tap the paperclip to choose a picture.';
+                        this.$nextTick(() => { this.autosize(this.$refs.input); this.$refs.input?.focus(); });
+                    },
+
+                    // ---- Full-size viewer ----------------------------------------------------------------------
+                    openImage(images, index) { this.lightbox = { images, index }; },
+                    closeImage() { this.lightbox = null; },
+                    stepImage(n) {
+                        if (!this.lightbox) return;
+                        const len = this.lightbox.images.length;
+                        this.lightbox.index = (this.lightbox.index + n + len) % len;
                     },
 
                     // Grow the message box with what is typed (max ~6 lines), shrink back after sending
@@ -219,6 +375,7 @@
                                         this.comments.push({
                                             id: m.id,
                                             body: m.body,
+                                            images: m.images || [],
                                             author_name: m.author_name,
                                             author_avatar: m.author_avatar,
                                             author_id: m.author_id,
@@ -238,39 +395,56 @@
 
                     async send() {
                         const body = this.draft.trim();
-                        if (body === '' || this.sending) return;
+                        if ((body === '' && this.files.length === 0) || this.sending) return;
 
                         this.sending = true;
+                        this.error = '';
 
                         try {
+                            // Multipart so the pictures can travel with the text
+                            const form = new FormData();
+                            form.append('body', body);
+                            this.files.forEach(f => form.append('images[]', f.file, f.file.name));
+
                             const res = await fetch(sendUrl, {
                                 method: 'POST',
                                 headers: {
-                                    'Content-Type': 'application/json',
                                     'Accept': 'application/json',
                                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '{{ csrf_token() }}',
                                 },
-                                body: JSON.stringify({ body }),
+                                body: form,
                             });
 
                             if (res.ok) {
                                 const data = await res.json();
-                                this.comments.push({
-                                    id: data.comment.id,
-                                    body: data.comment.body,
-                                    author_name: data.comment.author_name,
-                                    author_avatar: data.comment.author_avatar,
-                                    author_id: data.comment.author_id,
-                                    is_mine: true,
-                                    is_it: {{ auth()->user()->isStaff() ? 'false' : 'true' }},
-                                    created_at: data.comment.created_at,
-                                });
+                                if (!this.comments.some(c => c.id === data.comment.id)) {
+                                    this.comments.push({
+                                        id: data.comment.id,
+                                        body: data.comment.body,
+                                        images: data.comment.images || [],
+                                        author_name: data.comment.author_name,
+                                        author_avatar: data.comment.author_avatar,
+                                        author_id: data.comment.author_id,
+                                        is_mine: true,
+                                        is_it: {{ auth()->user()->isStaff() ? 'false' : 'true' }},
+                                        created_at: data.comment.created_at,
+                                    });
+                                }
                                 this.latestId = Math.max(this.latestId, data.comment.id);
                                 this.draft = '';
+                                this.clearFiles();
                                 this.$nextTick(() => { this.autosize(this.$refs.input); this.scrollToLatest(); });
+                            } else {
+                                // Keep the text and pictures in the box so nothing is lost, and say what went wrong
+                                const data = await res.json().catch(() => ({}));
+                                const first = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                                this.error = first
+                                    || (res.status === 413 ? 'Those images are too large for the server. Try fewer or smaller images.'
+                                    : res.status === 419 ? 'Your session expired. Refresh the page, then send again.'
+                                    : (data.message || 'Could not send your message. Please try again.'));
                             }
                         } catch (e) {
-                            // leave the draft text in place so nothing is lost
+                            this.error = 'Could not send. Check your connection and try again. Your message and images are still here.';
                         } finally {
                             this.sending = false;
                             this.$refs.input?.focus();

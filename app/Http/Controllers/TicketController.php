@@ -375,7 +375,7 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket)
     {
-        $ticket->load('comments.author', 'creator', 'assignee', 'meeting.space', 'meeting.host');
+        $ticket->load('comments.author', 'comments.attachments', 'creator', 'assignee', 'meeting.space', 'meeting.host');
 
         $currentUserId = auth()->id();
         TicketRead::markRead($ticket->id, $currentUserId);
@@ -1077,7 +1077,9 @@ class TicketController extends Controller
             'status' => $ticket->status,
             'has_messages' => (bool) $lastMessage,
             'last_message_author' => $lastMessage?->author->name,
-            'last_message_body' => $lastMessage ? \Illuminate\Support\Str::limit($lastMessage->body, 80) : null,
+            'last_message_body' => $lastMessage
+                ? (trim((string) $lastMessage->body) !== '' ? \Illuminate\Support\Str::limit($lastMessage->body, 80) : $lastMessage->imageSummary())
+                : null,
             'last_activity_at' => $activityAt->toIso8601String(),
             'last_activity_human' => $activityAt->diffForHumans(),
             'unread' => $unread,
@@ -1088,15 +1090,15 @@ class TicketController extends Controller
     private function chatTicketsQuery($user)
     {
         if ($user->isStaff()) {
-            return Ticket::where('user_id', $user->id)->with(['comments.author', 'assignee']);
+            return Ticket::where('user_id', $user->id)->with(['comments.author', 'comments.attachments', 'assignee']);
         } elseif ($user->isItSupport()) {
             // Same rule as their Tickets page: only tickets *specifically*
             // assigned to this agent — not the whole company's open queue.
             // If David has accepted 3, only those 3 show here for him.
-            return Ticket::where('assigned_to', $user->id)->with(['comments.author', 'creator']);
+            return Ticket::where('assigned_to', $user->id)->with(['comments.author', 'comments.attachments', 'creator']);
         }
 
-        return Ticket::with(['comments.author', 'creator', 'assignee']); // admin
+        return Ticket::with(['comments.author', 'comments.attachments', 'creator', 'assignee']); // admin
     }
 
     /** @return array<int, array> */
@@ -1149,24 +1151,60 @@ class TicketController extends Controller
             return back()->with('error', $message);
         }
 
-        $request->validate(['body' => 'required|string|max:2000'], [
-            'body.required' => 'Please type a message before sending.',
+        // When the pictures are bigger than the server accepts in one request, PHP throws the whole form away
+        // (no text, no files). Say that plainly instead of "type a message".
+        if ($request->all() === [] && ! $request->hasFile('images') && (int) $request->server('CONTENT_LENGTH') > 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'images' => 'The images were too large for this server to receive. Try fewer or smaller images.',
+            ]);
+        }
+
+        // A comment needs words, pictures, or both. Pictures are screenshots / photos only (no SVG, no
+        // documents), at most 4 of up to 10 MB each, so nobody can sneak a script in as an "image".
+        $request->validate([
+            'body' => 'nullable|string|max:2000',
+            'images' => 'nullable|array|max:4',
+            'images.*' => 'image|mimes:jpg,jpeg,png,gif,webp|max:10240',
+        ], [
             'body.max' => 'Message is too long — please keep it under 2,000 characters.',
+            'images.max' => 'You can send up to 4 images at a time.',
+            'images.*.image' => 'Only pictures can be attached here (JPG, PNG, GIF or WebP).',
+            'images.*.mimes' => 'Only JPG, PNG, GIF or WebP pictures can be attached here.',
+            'images.*.max' => 'Each image must be 10 MB or smaller.',
+            'images.*.uploaded' => 'An image could not be uploaded — it may be larger than this server allows. Try a smaller one.',
         ]);
+
+        $body = trim((string) $request->input('body', ''));
+        $files = array_values(array_filter((array) $request->file('images', [])));
+
+        if ($body === '' && $files === []) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'body' => 'Please type a message or attach an image before sending.',
+            ]);
+        }
 
         $comment = $ticket->comments()->create([
             'user_id' => $request->user()->id,
-            'body' => $request->body,
+            'body' => $body,
         ]);
 
-        $comment->load('author');
+        foreach ($files as $file) {
+            $comment->attachments()->create([
+                'path' => $file->store('comment-attachments', 'public'),
+                'original_name' => $file->getClientOriginalName(),
+                'mime' => $file->getMimeType(),
+                'size' => $file->getSize(),
+            ]);
+        }
+
+        $comment->load('author', 'attachments');
 
         // Email the other side (combined if it is a quick back-and-forth).
         Notifier::commentPosted($ticket, $comment, $user);
 
         ActivityLog::record(
             'ticket_comment_added',
-            "Commented on ticket {$ticket->ticket_number}: {$ticket->title}",
+            "Commented on ticket {$ticket->ticket_number}: {$ticket->title}".(count($files) > 0 ? ' (with '.count($files).(count($files) === 1 ? ' image)' : ' images)') : ''),
             ['ticket_id' => $ticket->id]
         );
 
@@ -1175,6 +1213,7 @@ class TicketController extends Controller
                 'comment' => [
                     'id' => $comment->id,
                     'body' => $comment->body,
+                    'images' => $comment->imageList(),
                     'author_name' => $comment->author->name,
                     'author_avatar' => $comment->author->avatar_url,
                     'author_id' => $comment->user_id,
@@ -1218,13 +1257,14 @@ class TicketController extends Controller
             : null;
 
         $messages = $ticket->comments()
-            ->with('author')
+            ->with('author', 'attachments')
             ->where('id', '>', $sinceId)
             ->orderBy('id')
             ->get()
             ->map(fn ($comment) => [
                 'id' => $comment->id,
                 'body' => $comment->body,
+                'images' => $comment->imageList(),
                 'author_name' => $comment->author->name,
                     'author_avatar' => $comment->author->avatar_url,
                 'author_id' => $comment->user_id,
