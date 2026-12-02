@@ -47,7 +47,7 @@
         </div>
     </x-slot>
 
-    <div class="py-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="py-8 um-page mx-auto px-4 sm:px-6 lg:px-8">
         @if(session('status'))
             <div class="mb-4 p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-100">{{ session('status') }}</div>
         @endif
@@ -118,7 +118,10 @@
             </div>
         @endif
 
-        <p class="text-xs text-gray-400 mb-3">CSV or Excel (.xlsx) import expects columns: <span class="font-mono">First Name, Last Name, Username, Department, Position, Role, Branch, VIP</span> (Role: staff / it_support / admin. Branch: Cebu / Manila / Cagayan de Oro / Davao, or CEB / MNL / CDO / DVO. Department and Position must each match an existing name exactly). New accounts get a random temporary password.</p>
+        <details class="um-hint">
+            <summary>How to import users from a file</summary>
+            <p>CSV or Excel (.xlsx) import expects columns: <span class="font-mono">First Name, Last Name, Username, Department, Position, Role, Branch, VIP</span> (Role: staff / it_support / admin. Branch: Cebu / Manila / Cagayan de Oro / Davao, or CEB / MNL / CDO / DVO. Department and Position must each match an existing name exactly). New accounts get a random temporary password.</p>
+        </details>
 
         {{-- Search + filters --}}
         <form method="GET" action="{{ route('admin.users.index') }}" data-live-filter class="bg-white rounded-xl border border-gray-200 shadow-sm p-3.5 mb-5 flex flex-col lg:flex-row gap-3"
@@ -246,102 +249,110 @@
         </div>
 
         {{-- Tablets and up: the table --}}
-        <div class="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm md:block">
-            <table class="w-full text-sm">
+        <div class="um-card hidden md:block">
+            <table class="um-table">
                 <thead>
-                    <tr class="bg-gray-50/80 border-b border-gray-200">
-                        <th class="px-4 sm:px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
-                        <th class="hidden lg:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Department / Position</th>
-                        <th class="hidden md:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Role</th>
-                        <th class="hidden xl:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Branch</th>
-                        <th class="hidden sm:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">VIP</th>
-                        <th class="hidden sm:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
-                        <th class="w-20 sm:w-72 px-3 sm:px-5 py-3"></th>
+                    <tr>
+                        <th class="um-th-user">User</th>
+                        <th class="hidden lg:table-cell">Department</th>
+                        <th class="hidden md:table-cell">Role</th>
+                        <th class="hidden xl:table-cell">Branch</th>
+                        <th class="hidden sm:table-cell">Status</th>
+                        <th class="um-th-actions"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
                     @forelse($users as $user)
-                        <tr class="hover:bg-gray-50/60 transition-colors">
-                            <td class="px-4 sm:px-5 py-3.5 max-w-0 w-full">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <x-avatar :user="$user" size="sm" />
-                                    <div class="min-w-0">
-                                        <a href="{{ route('admin.users.show', $user) }}" class="font-medium text-gray-800 hover:text-green-700 hover:underline truncate block">{{ $user->name }}</a>
-                                        <p class="text-xs text-gray-400 truncate">{{ $user->username ?? '—' }}</p>
+                        @php
+                            $roleLabel = ['staff' => 'Staff', 'it_support' => 'IT Support', 'admin' => 'Admin'][$user->role] ?? ucwords(str_replace('_', ' ', $user->role));
+                            $roleKey = in_array($user->role, ['staff', 'it_support', 'admin'], true) ? $user->role : 'other';
+                        @endphp
+                        <tr class="um-row {{ $user->isSuspended() ? 'um-row--off' : '' }}">
+                            <td class="um-td-user">
+                                <div class="um-user">
+                                    <x-avatar :user="$user" size="md" />
+                                    <div class="um-user__text">
+                                        <div class="um-user__name">
+                                            <a href="{{ route('admin.users.show', $user) }}">{{ $user->name }}</a>
+                                            @if($user->is_vip)<x-vip-badge size="compact" />@endif
+                                            @if($user->id === auth()->id())<span class="um-you">You</span>@endif
+                                        </div>
+                                        <p class="um-user__sub">{{ $user->username ?? '—' }}</p>
+                                        {{-- Folds in whatever is hidden at this width --}}
+                                        <p class="um-user__fold lg:hidden">
+                                            {{ $user->department->name ?? '—' }}<span class="xl:hidden"> · {{ $user->branch_name ?? '—' }}</span><span class="md:hidden"> · {{ $roleLabel }}</span>
+                                        </p>
                                     </div>
                                 </div>
-                                {{-- Folds in whatever is hidden at this breakpoint --}}
-                                <div class="lg:hidden mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-gray-500">
-                                    <span class="truncate max-w-[10rem]">{{ $user->department->name ?? '—' }}</span>
-                                    <span class="text-gray-300">/</span>
-                                    <span class="truncate max-w-[10rem]">{{ $user->position->name ?? '—' }}</span>
-                                    <span class="md:hidden text-gray-300">·</span>
-                                    <span class="md:hidden capitalize">{{ str_replace('_',' ',$user->role) }}</span>
-                                    <span class="xl:hidden text-gray-300">·</span>
-                                    <span class="xl:hidden">{{ $user->branch_name ?? '—' }}</span>
-                                    <span class="sm:hidden inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium {{ $user->is_vip ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-500' }}">{{ $user->is_vip ? 'VIP' : 'Standard' }}</span>
-                                </div>
                             </td>
-                            <td class="hidden lg:table-cell px-5 py-3.5 text-gray-600 whitespace-nowrap">
-                                <p class="truncate max-w-[14rem]">{{ $user->department->name ?? '—' }}</p>
-                                <p class="text-xs text-gray-400 truncate max-w-[14rem]">{{ $user->position->name ?? '—' }}</p>
+                            <td class="hidden lg:table-cell">
+                                <p class="um-cell-main">{{ $user->department->name ?? '—' }}</p>
+                                <p class="um-cell-sub">{{ $user->position->name ?? '—' }}</p>
                             </td>
-                            <td class="hidden md:table-cell px-5 py-3.5 capitalize text-gray-600 whitespace-nowrap">{{ str_replace('_',' ',$user->role) }}</td>
-                            <td class="hidden xl:table-cell px-5 py-3.5 text-gray-600 whitespace-nowrap">{{ $user->branch_name ?? '—' }}</td>
-                            <td class="hidden sm:table-cell px-5 py-3.5 whitespace-nowrap">
-                                <form method="POST" action="{{ route('admin.users.vip', $user) }}">
-                                    @csrf @method('PATCH')
-                                    <button class="text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap {{ $user->is_vip ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-500' }}">
-                                        {{ $user->is_vip ? 'VIP' : 'Standard' }}
-                                    </button>
-                                </form>
-                            </td>
-                            <td class="hidden sm:table-cell px-5 py-3.5 whitespace-nowrap">
+                            <td class="hidden md:table-cell"><span class="um-role um-role--{{ $roleKey }}">{{ $roleLabel }}</span></td>
+                            <td class="hidden xl:table-cell"><span class="um-cell-main">{{ $user->branch_name ?? '—' }}</span></td>
+                            <td class="hidden sm:table-cell">
                                 <x-user-status-badge :user="$user" />
                                 @if($user->isResigned())
-                                    <p class="mt-1 text-xs text-gray-400">Left {{ $user->resigned_at->format('M j, Y') }}</p>
+                                    <p class="um-cell-sub um-left">Left {{ $user->resigned_at->format('M j, Y') }}</p>
                                 @endif
                             </td>
-                            <td class="px-3 sm:px-5 py-3.5 text-right whitespace-nowrap">
-                                <a href="{{ route('admin.users.show', $user) }}" class="text-gray-500 hover:underline font-medium text-xs mr-3">View</a>
-                                <a href="{{ route('admin.users.edit', $user) }}" class="text-green-700 hover:underline font-medium text-xs mr-3">Edit</a>
-                                @if($user->id !== auth()->id())
-                                    @if($user->isSuspended())
-                                        <form method="POST" action="{{ route('admin.users.activate', $user) }}" class="inline mr-3">
+                            <td class="um-td-actions">
+                                <div class="um-menu" x-data="{ open: false, up: false }"
+                                     @keydown.escape.window="open = false" @click.outside="open = false" @open-modal.window="open = false">
+                                    <button type="button" class="um-kebab" aria-haspopup="menu" :aria-expanded="open" aria-label="Actions for {{ $user->name }}"
+                                            @click="up = ($el.getBoundingClientRect().bottom + 320 > window.innerHeight); open = ! open">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+                                    </button>
+                                    <div class="um-panel" :class="up && 'um-panel--up'" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
+                                        <a role="menuitem" href="{{ route('admin.users.show', $user) }}" class="um-item um-i-view">View profile</a>
+                                        <a role="menuitem" href="{{ route('admin.users.edit', $user) }}" class="um-item um-i-edit">Edit details</a>
+                                        <form method="POST" action="{{ route('admin.users.vip', $user) }}">
                                             @csrf @method('PATCH')
-                                            <button class="text-green-700 hover:underline font-medium text-xs">{{ $user->isResigned() ? 'Restore' : 'Activate' }}</button>
+                                            <button type="submit" role="menuitem" class="um-item um-i-vip">{{ $user->is_vip ? 'Remove VIP' : 'Make VIP' }}</button>
                                         </form>
-                                    @else
-                                        <x-confirm-action-modal
-                                            id="suspend-user-{{ $user->id }}"
-                                            action="{{ route('admin.users.suspend', $user) }}"
-                                            method="PATCH"
-                                            tone="warning"
-                                            title="Suspend this account?"
-                                            message="{{ $user->name }} won't be able to sign in until an admin reactivates the account. Nothing is deleted, and this can be reversed at any time."
-                                            confirm-label="Suspend"
-                                            confirm-class="bg-amber-500 hover:bg-amber-600"
-                                            trigger-label="Suspend"
-                                            trigger-class="text-amber-600 hover:underline font-medium text-xs mr-3"
-                                        />
-                                        <x-resign-user-modal :user="$user" id="resign-user-{{ $user->id }}" />
-                                    @endif
-                                @endif
-                                <x-confirm-action-modal
-                                    id="delete-user-{{ $user->id }}"
-                                    action="{{ route('admin.users.destroy', $user) }}"
-                                    title="Delete this account?"
-                                    message="Delete {{ $user->name }}? This permanently removes the account and cannot be undone."
-                                    confirm-label="Delete Account"
-                                    trigger-label="Delete"
-                                    trigger-class="text-red-500 hover:underline font-medium text-xs"
-                                />
+
+                                        @if($user->id !== auth()->id())
+                                            <div class="um-sep" role="separator"></div>
+                                            @if($user->isSuspended())
+                                                <form method="POST" action="{{ route('admin.users.activate', $user) }}">
+                                                    @csrf @method('PATCH')
+                                                    <button type="submit" role="menuitem" class="um-item um-i-restore">{{ $user->isResigned() ? 'Restore account' : 'Reactivate account' }}</button>
+                                                </form>
+                                            @else
+                                                <x-confirm-action-modal
+                                                    id="suspend-user-{{ $user->id }}"
+                                                    action="{{ route('admin.users.suspend', $user) }}"
+                                                    method="PATCH"
+                                                    tone="warning"
+                                                    title="Suspend this account?"
+                                                    message="{{ $user->name }} won't be able to sign in until an admin reactivates the account. Nothing is deleted, and this can be reversed at any time."
+                                                    confirm-label="Suspend"
+                                                    confirm-class="bg-amber-500 hover:bg-amber-600"
+                                                    trigger-label="Suspend account"
+                                                    trigger-class="um-item um-i-suspend"
+                                                />
+                                                <x-resign-user-modal :user="$user" id="resign-user-{{ $user->id }}" trigger-label="Mark as resigned" trigger-class="um-item um-i-resign" />
+                                            @endif
+                                            <div class="um-sep" role="separator"></div>
+                                            <x-confirm-action-modal
+                                                id="delete-user-{{ $user->id }}"
+                                                action="{{ route('admin.users.destroy', $user) }}"
+                                                title="Delete this account?"
+                                                message="Delete {{ $user->name }}? This permanently removes the account and cannot be undone."
+                                                confirm-label="Delete Account"
+                                                trigger-label="Delete account"
+                                                trigger-class="um-item um-i-delete um-item--danger"
+                                            />
+                                        @endif
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-5 py-14 text-center text-gray-400">
+                        <tr><td colspan="6" class="um-empty">
                             @if($search !== '')
-                                No users match "<span class="text-gray-600 font-medium">{{ $search }}</span>" in this group.
+                                No users match "<span>{{ $search }}</span>" in this group.
                             @else
                                 No users in this group yet.
                             @endif
