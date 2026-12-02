@@ -120,6 +120,9 @@ class DashboardController extends Controller
         // obvious who is swamped and who has capacity. The count matches what
         // you get when you click the chip: tickets still in progress/pending.
         $agentWorkload = User::where('role', 'it_support')
+            // Someone who left only stays on this board while they still hold unfinished tickets.
+            ->where(fn ($q) => $q->whereNull('suspended_at')
+                ->orWhereHas('assignedTickets', fn ($t) => $t->whereIn('status', $activeStatuses)))
             ->withCount(['assignedTickets as assigned_count' => fn ($q) => $q->whereIn('status', $activeStatuses)])
             ->orderByDesc('assigned_count')
             ->orderBy('name')

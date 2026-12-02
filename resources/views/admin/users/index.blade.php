@@ -155,6 +155,7 @@
                     <option value="">All statuses</option>
                     <option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option>
                     <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>Suspended</option>
+                    <option value="resigned" @selected(($filters['status'] ?? '') === 'resigned')>Resigned</option>
                 </select>
             </div>
             <div class="flex gap-2 shrink-0">
@@ -185,11 +186,7 @@
                         <span class="break-all">{{ $user->username ?? '—' }}</span>
                         <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium capitalize text-gray-600">{{ str_replace('_', ' ', $user->role) }}</span>
-                            @if($user->isSuspended())
-                                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-inset ring-gray-200">Suspended</span>
-                            @else
-                                <span class="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200">Active</span>
-                            @endif
+                            <x-user-status-badge :user="$user" size="sm" />
                             @if($user->is_vip)
                                 <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">★ VIP</span>
                             @endif
@@ -208,7 +205,7 @@
                             @if($user->isSuspended())
                                 <form method="POST" action="{{ route('admin.users.activate', $user) }}" class="contents">
                                     @csrf @method('PATCH')
-                                    <button class="btn btn-soft btn-sm">Activate</button>
+                                    <button class="btn btn-soft btn-sm">{{ $user->isResigned() ? 'Restore' : 'Activate' }}</button>
                                 </form>
                             @else
                                 <x-confirm-action-modal
@@ -223,6 +220,7 @@
                                     trigger-label="Suspend"
                                     trigger-class="btn btn-sm bg-amber-50 text-amber-700 hover:bg-amber-100"
                                 />
+                                <x-resign-user-modal :user="$user" id="resign-user-m-{{ $user->id }}" trigger-label="Resigned" trigger-class="btn btn-sm bg-gray-100 text-gray-700 hover:bg-gray-200" />
                             @endif
                         @endif
                         <x-confirm-action-modal
@@ -258,7 +256,7 @@
                         <th class="hidden xl:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Branch</th>
                         <th class="hidden sm:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">VIP</th>
                         <th class="hidden sm:table-cell px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
-                        <th class="w-20 sm:w-52 px-3 sm:px-5 py-3"></th>
+                        <th class="w-20 sm:w-72 px-3 sm:px-5 py-3"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -299,10 +297,9 @@
                                 </form>
                             </td>
                             <td class="hidden sm:table-cell px-5 py-3.5 whitespace-nowrap">
-                                @if($user->isSuspended())
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500 ring-1 ring-inset ring-gray-200">Suspended</span>
-                                @else
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 ring-1 ring-inset ring-green-200">Active</span>
+                                <x-user-status-badge :user="$user" />
+                                @if($user->isResigned())
+                                    <p class="mt-1 text-xs text-gray-400">Left {{ $user->resigned_at->format('M j, Y') }}</p>
                                 @endif
                             </td>
                             <td class="px-3 sm:px-5 py-3.5 text-right whitespace-nowrap">
@@ -312,7 +309,7 @@
                                     @if($user->isSuspended())
                                         <form method="POST" action="{{ route('admin.users.activate', $user) }}" class="inline mr-3">
                                             @csrf @method('PATCH')
-                                            <button class="text-green-700 hover:underline font-medium text-xs">Activate</button>
+                                            <button class="text-green-700 hover:underline font-medium text-xs">{{ $user->isResigned() ? 'Restore' : 'Activate' }}</button>
                                         </form>
                                     @else
                                         <x-confirm-action-modal
@@ -327,6 +324,7 @@
                                             trigger-label="Suspend"
                                             trigger-class="text-amber-600 hover:underline font-medium text-xs mr-3"
                                         />
+                                        <x-resign-user-modal :user="$user" id="resign-user-{{ $user->id }}" />
                                     @endif
                                 @endif
                                 <x-confirm-action-modal

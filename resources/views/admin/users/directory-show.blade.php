@@ -24,11 +24,7 @@
                         @if($user->is_vip)
                             <x-vip-badge size="compact" />
                         @endif
-                        @if($user->isSuspended())
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500 ring-1 ring-inset ring-gray-200">Suspended</span>
-                        @else
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 ring-1 ring-inset ring-green-200">Active</span>
-                        @endif
+                        <x-user-status-badge :user="$user" />
                     </div>
                     <p class="text-sm text-gray-500 mt-0.5">{{ $user->username ?? '—' }}</p>
 

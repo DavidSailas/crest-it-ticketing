@@ -43,6 +43,7 @@ class User extends Authenticatable
             'is_department_head' => 'boolean',
             'email_preferences' => 'array',
             'suspended_at' => 'datetime',
+            'resigned_at' => 'date',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -331,6 +332,30 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /**
+     * Someone who has left the company. Their account is kept (tickets, comments and history stay),
+     * and it is also suspended, so they cannot sign in and drop out of every "active people" list.
+     * `resigned_at` is their last working day.
+     */
+    public function isResigned(): bool
+    {
+        return $this->resigned_at !== null;
+    }
+
+    /** "active", "suspended" or "resigned": the one word the admin screens show for this account. */
+    public function accountStatus(): string
+    {
+        return $this->isResigned() ? 'resigned' : ($this->isSuspended() ? 'suspended' : 'active');
+    }
+
+    /** The message shown when this account tries to sign in. */
+    public function lockedMessage(): string
+    {
+        return $this->isResigned()
+            ? 'This account is no longer active. Contact an administrator if you think this is a mistake.'
+            : 'This account has been suspended. Contact an administrator for help.';
     }
 
     /**

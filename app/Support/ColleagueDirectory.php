@@ -15,6 +15,7 @@ class ColleagueDirectory
     public static function for(User $user): Collection
     {
         return User::where('role', 'staff')
+            ->whereNull('suspended_at')   // people who resigned (or are suspended) cannot be picked
             ->where('id', '!=', $user->id)
             ->with('department')
             ->orderBy('name')

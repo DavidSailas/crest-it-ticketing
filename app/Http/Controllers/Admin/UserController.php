@@ -74,7 +74,9 @@ class UserController extends Controller
         if ($status === 'active') {
             $query->whereNull('suspended_at');
         } elseif ($status === 'suspended') {
-            $query->whereNotNull('suspended_at');
+            $query->whereNotNull('suspended_at')->whereNull('resigned_at');
+        } elseif ($status === 'resigned') {
+            $query->whereNotNull('resigned_at');
         } else {
             $status = '';
         }
@@ -85,7 +87,8 @@ class UserController extends Controller
             'status' => $status,
         ]);
 
-        $users = $query->with(['department', 'position'])->latest()->paginate(10)->withQueryString();
+        // People who have left sort to the end, so the working list stays clean without hiding anyone.
+        $users = $query->with(['department', 'position'])->orderByRaw('resigned_at IS NOT NULL')->latest()->paginate(10)->withQueryString();
 
         $this->rememberList($request, 'users');
 
@@ -430,13 +433,85 @@ class UserController extends Controller
     }
 
     /**
-     * Reactivate a previously suspended account.
+     * Mark someone as resigned. Nothing is deleted: the account, their tickets, comments, meetings
+     * and history all stay. The account is locked (they cannot sign in and are signed out on their
+     * next request) and they disappear from assignment, announcement and email lists.
+     * Optionally their unfinished tickets go back to the IT queue so another engineer can pick them up.
+     * Reversible at any time with "Restore".
+     */
+    public function resign(Request $request, User $user)
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', "You can't mark your own account as resigned while logged in.");
+        }
+
+        if ($user->isResigned()) {
+            return back()->with('error', "{$user->name} is already marked as resigned.");
+        }
+
+        if ($user->isAdmin() && User::where('role', 'admin')->whereNull('suspended_at')->count() <= 1) {
+            return back()->with('error', "{$user->name} is the only active admin — add another admin before marking this account as resigned.");
+        }
+
+        $data = $request->validate([
+            'last_day' => ['nullable', 'date', 'before_or_equal:today'],
+            'release_tickets' => ['nullable', 'boolean'],
+        ], [
+            'last_day.date' => 'Please enter a valid last working day.',
+            'last_day.before_or_equal' => 'The last working day cannot be in the future.',
+        ]);
+
+        $lastDay = filled($data['last_day'] ?? null) ? \Illuminate\Support\Carbon::parse($data['last_day']) : today();
+        $released = 0;
+
+        DB::transaction(function () use ($user, $lastDay, $request, &$released) {
+            $user->forceFill([
+                'resigned_at' => $lastDay->toDateString(),
+                'suspended_at' => $user->suspended_at ?? now(),
+            ])->save();
+
+            if ($request->boolean('release_tickets')) {
+                Ticket::where('assigned_to', $user->id)
+                    ->whereNotIn('status', ['resolved', 'closed', 'cancelled'])
+                    ->get()
+                    ->each(function (Ticket $ticket) use (&$released) {
+                        // Back to the open queue (nobody assigned); keeps the resolution clock honest.
+                        $ticket->update(array_merge(
+                            ['assigned_to' => null, 'status' => 'open'],
+                            $ticket->clockUpdates($ticket->status, 'open')
+                        ));
+                        $released++;
+                    });
+            }
+        });
+
+        \App\Models\ActivityLog::record(
+            'user_resigned',
+            "Marked {$user->name} as resigned (last working day {$lastDay->format('M j, Y')})".($released ? "; returned {$released} ticket".($released === 1 ? '' : 's').' to the IT queue' : ''),
+            ['user_id' => $user->id]
+        );
+
+        $message = "Marked {$user->name} as resigned. Their account is locked and all their history is kept.";
+        if ($released) {
+            $message .= " {$released} open ticket".($released === 1 ? ' was' : 's were').' returned to the IT queue.';
+        }
+
+        return back()->with('status', $message);
+    }
+
+    /**
+     * Reactivate a suspended account, or restore someone who was marked as resigned (for example
+     * when they are re-hired).
      */
     public function activate(Request $request, User $user)
     {
-        $user->forceFill(['suspended_at' => null])->save();
+        $wasResigned = $user->isResigned();
 
-        return back()->with('status', "Reactivated {$user->name}. They can sign in again.");
+        $user->forceFill(['suspended_at' => null, 'resigned_at' => null])->save();
+
+        return back()->with('status', $wasResigned
+            ? "Restored {$user->name}. Their account is active again and they can sign in."
+            : "Reactivated {$user->name}. They can sign in again.");
     }
 
     public function updateRole(Request $request, User $user)

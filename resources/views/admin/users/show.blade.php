@@ -17,7 +17,7 @@
                         <form method="POST" action="{{ route('admin.users.activate', $user) }}">
                             @csrf @method('PATCH')
                             <button class="btn btn-soft">
-                                Activate
+                                {{ $user->isResigned() ? 'Restore account' : 'Activate' }}
                             </button>
                         </form>
                     @else
@@ -33,6 +33,7 @@
                             trigger-label="Suspend"
                             trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-amber-700 border border-amber-200 bg-amber-50 hover:bg-amber-100"
                         />
+                        <x-resign-user-modal :user="$user" id="resign-user-profile-{{ $user->id }}" trigger-label="Mark as resigned" trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-200 bg-gray-50 hover:bg-gray-100" />
                     @endif
                     <x-confirm-action-modal
                         id="delete-user-profile-{{ $user->id }}"
@@ -56,6 +57,16 @@
             <div class="p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-100">{{ session('error') }}</div>
         @endif
 
+        @if($user->isResigned())
+            <div class="rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 text-sm text-gray-700">
+                <p class="font-semibold text-gray-800">Resigned. Last working day: {{ $user->resigned_at->format('F j, Y') }}</p>
+                <p class="mt-1 text-gray-600">This account is locked and is left out of assignment, announcement and email lists. Their tickets, comments and history are kept. Use <strong>Restore account</strong> if they return.</p>
+                @if($assets->count() > 0)
+                    <p class="mt-2 font-medium text-amber-700">{{ $assets->count() }} {{ $assets->count() === 1 ? 'asset is' : 'assets are' }} still issued to this person. Collect the equipment and unassign it on the Assets page.</p>
+                @endif
+            </div>
+        @endif
+
         {{-- Profile card --}}
         <div class="bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden">
             <div class="px-6 py-6 flex items-start gap-4">
@@ -66,11 +77,7 @@
                         @if($user->is_vip)
                             <x-vip-badge size="compact" />
                         @endif
-                        @if($user->isSuspended())
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500 ring-1 ring-inset ring-gray-200">Suspended</span>
-                        @else
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 ring-1 ring-inset ring-green-200">Active</span>
-                        @endif
+                        <x-user-status-badge :user="$user" />
                     </div>
                     <p class="text-sm text-gray-500 mt-0.5">{{ $user->username ?? '—' }}</p>
 

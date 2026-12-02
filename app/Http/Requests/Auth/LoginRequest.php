@@ -51,11 +51,12 @@ class LoginRequest extends FormRequest
         }
 
         if (Auth::user()->isSuspended()) {
+            $lockedMessage = Auth::user()->lockedMessage();
             Auth::logout();
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'username' => 'This account has been suspended. Contact an administrator for help.',
+                'username' => $lockedMessage,
             ]);
         }
 

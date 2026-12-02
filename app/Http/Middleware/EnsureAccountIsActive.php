@@ -25,7 +25,7 @@ class EnsureAccountIsActive
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->with('status', 'This account has been suspended. Contact an administrator for help.');
+                ->with('status', $user->lockedMessage());
         }
 
         return $next($request);

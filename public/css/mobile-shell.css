@@ -450,3 +450,17 @@ html.pwa-standalone body { overscroll-behavior-y: none; }
 .pwa-toast button { flex: none; min-height: 40px; padding: 0 .9rem; border: 0; border-radius: .75rem; background: #1f8148; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .pwa-toast button:active { background: #176a3a; }
 @media (prefers-reduced-motion: reduce) { .pwa-toast { transition: none; } }
+
+/* ===========================================================================
+   Account status badge (Active / Suspended / Resigned). Plain CSS: no rebuild needed.
+   =========================================================================== */
+.ub { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem; border-radius: 9999px; font-size: .75rem; line-height: 1.25; font-weight: 500; white-space: nowrap; }
+.ub--sm { padding: .125rem .625rem; }
+.ub__dot { width: .4375rem; height: .4375rem; border-radius: 9999px; background: currentColor; }
+.ub__ico { width: .8125rem; height: .8125rem; flex: none; }
+.ub--active { background: #f0fdf4; color: #15803d; box-shadow: inset 0 0 0 1px #bbf7d0; }
+.ub--suspended { background: #f3f4f6; color: #6b7280; box-shadow: inset 0 0 0 1px #e5e7eb; }
+.ub--resigned { background: #e8edf3; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
+html.dark .ub--active { background: #12261b; color: #7ee2ae; box-shadow: inset 0 0 0 1px #1f5c3a; }
+html.dark .ub--suspended { background: #212c38; color: #bfc9d4; box-shadow: inset 0 0 0 1px #2f3d4d; }
+html.dark .ub--resigned { background: #2a3542; color: #dbe3ec; box-shadow: inset 0 0 0 1px #3d4c5f; }
