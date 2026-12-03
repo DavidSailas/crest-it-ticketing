@@ -34,6 +34,10 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
     Route::middleware('role:staff,it_support,admin')->post('/supplies/{supply}/request', [SupplyRequestController::class, 'store'])
         ->name('supplies.request');
 
+    // One request for several items at once (e.g. all four printer inks): one approval, one ticket.
+    Route::middleware('role:staff,it_support,admin')->post('/supplies/request', [SupplyRequestController::class, 'storeBatch'])
+        ->name('supplies.request.batch');
+
     // Department heads approve or decline requests; the requester can withdraw one that is still waiting.
     // (Heads are staff accounts; admins can approve too. The controller double-checks who may approve.)
     Route::middleware('role:staff,it_support,admin')->group(function () {

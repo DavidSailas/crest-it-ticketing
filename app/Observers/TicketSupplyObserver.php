@@ -19,10 +19,12 @@ class TicketSupplyObserver
             return;
         }
 
+        // A request for several items shares one ticket, so every item on it is issued together.
         SupplyRequest::query()
             ->where('ticket_id', $ticket->id)
             ->where('status', 'pending')
-            ->first()
-            ?->fulfil(auth()->id());
+            ->orderBy('id')
+            ->get()
+            ->each(fn (SupplyRequest $request) => $request->fulfil(auth()->id()));
     }
 }

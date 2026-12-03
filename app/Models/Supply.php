@@ -252,6 +252,20 @@ class Supply extends Model
             && ($this->location === $user->location || $this->location === config('supplies.main_branch'));
     }
 
+    /** What the request basket needs to know about this item (rendered into the page for the Add buttons). */
+    public function basketPayload(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'code' => $this->code,
+            'unit' => $this->unit,
+            'max' => max(0, (int) $this->available_quantity),
+            'image' => $this->thumb_url,
+            'branch' => $this->branch_name,
+        ];
+    }
+
     /** Units promised to pending requests (their tickets aren't resolved or cancelled yet). */
     public function getReservedQuantityAttribute(): int
     {

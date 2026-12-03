@@ -25,9 +25,7 @@ class SupplyRequestDecisionNotification extends AppNotification
 
     private function item(): string
     {
-        $r = $this->supplyRequest;
-
-        return "{$r->quantity} {$r->supply->unit} × {$r->supply->name}";
+        return $this->supplyRequest->lineSummary(4);
     }
 
     private function url(): string

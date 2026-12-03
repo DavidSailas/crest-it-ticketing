@@ -29,6 +29,7 @@
         </div>
     </x-slot>
 
+    <link rel="stylesheet" href="{{ asset('css/supplies.css') }}">
     <style>
         [x-cloak] { display: none !important; }
 
@@ -43,58 +44,51 @@
         .supply-search input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
         .filter-chip svg { width: .875rem; height: .875rem; opacity: .7; }
 
-        /* Overview cards & category tiles — same look as the Asset Inventory page. */
-        .stat-card, .type-card { position: relative; display: block; background: #fff; border: 1px solid #e5e7eb;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 12px -6px rgba(15, 23, 42, .08);
-            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-        .stat-card { border-radius: 1rem; padding: 1.25rem; overflow: hidden; }
-        .type-card { border-radius: .75rem; padding: .875rem; }
-        .stat-card:hover, .type-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -10px rgba(15, 23, 42, .25); }
-        .stat-card:not(.tone-hero)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
-        .tone-green { --accent: #1a6b3c; --accent2: #34a265; --tint1: #dff2e6; --tint2: #c4e6d0; background: linear-gradient(160deg, #f1faf4 0%, #fff 60%); }
-        .tone-gold  { --accent: #b7791f; --accent2: #e0a93a; --tint1: #fbefd2; --tint2: #f5dfa6; background: linear-gradient(160deg, #fdf6e5 0%, #fff 60%); }
-        .tone-orange { --accent: #c2410c; --accent2: #fb923c; --tint1: #ffedd5; --tint2: #fed7aa; background: linear-gradient(160deg, #fff7ed 0%, #fff 60%); }
-        .tone-rose  { --accent: #be123c; --accent2: #f43f5e; --tint1: #ffe4e6; --tint2: #fecdd3; background: linear-gradient(160deg, #fff1f2 0%, #fff 60%); }
-        .stat-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent), 0 12px 24px -10px rgba(15, 23, 42, .25); }
-
-        .stat-icon, .type-chip { display: flex; align-items: center; justify-content: center; color: #1a6b3c;
-            background: linear-gradient(135deg, #dff2e6, #c4e6d0); transition: transform .18s ease; }
-        .stat-icon { width: 2.5rem; height: 2.5rem; border-radius: .875rem; }
-        .stat-card:hover .stat-icon, .type-card:hover .type-chip { transform: scale(1.1) rotate(-4deg); }
-        .tone-green .stat-icon, .tone-gold .stat-icon, .tone-orange .stat-icon, .tone-rose .stat-icon { color: var(--accent); background: linear-gradient(135deg, var(--tint1), var(--tint2)); }
-
-        .stat-bar { height: 6px; border-radius: 9999px; background: rgba(15, 23, 42, .07); overflow: hidden; }
-        .stat-bar > div { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
-
-        .stat-card.tone-hero { border-color: transparent; color: #fff;
-            background: linear-gradient(145deg, #0c3320 0%, #1a6b3c 62%, #237a45 100%);
-            box-shadow: 0 10px 24px -10px rgba(12, 51, 32, .6); }
-        .stat-card.tone-hero::before { content: ''; position: absolute; inset: 0; opacity: .1; pointer-events: none;
-            background-image: radial-gradient(circle, #fff 1px, transparent 1px); background-size: 20px 20px; }
-        .stat-card.tone-hero::after { content: ''; position: absolute; top: -48px; right: -48px; width: 150px; height: 150px; border-radius: 9999px;
-            background: radial-gradient(circle, rgba(255, 255, 255, .22), transparent 70%); pointer-events: none; }
-        .stat-card.tone-hero > * { position: relative; z-index: 1; }
-        .stat-card.tone-hero .lbl { color: #bfe3cc !important; }
-        .stat-card.tone-hero .val { color: #fff !important; }
-        .stat-card.tone-hero .sub { color: #a7d4b8 !important; }
-        .stat-card.tone-hero .stat-icon { background: rgba(255, 255, 255, .16); color: #fff; }
-        .stat-card.tone-hero.is-on { box-shadow: 0 0 0 3px rgba(26, 107, 60, .35), 0 10px 24px -10px rgba(12, 51, 32, .6); }
-
-        .type-card:hover { border-color: #bfe3cc; background: #f6fbf8; }
-        .type-chip { width: 2.5rem; height: 2.5rem; border-radius: .75rem; flex-shrink: 0; }
-        .type-chip.is-empty { background: #f3f4f6; color: #9ca3af; }
-        .type-card.is-on { border-color: #1a6b3c; background: #f0f9f3; box-shadow: 0 0 0 3px rgba(26, 107, 60, .14); }
-        .type-card.is-on .type-chip { background: linear-gradient(135deg, #1a6b3c, #2f9e5f); color: #fff; box-shadow: 0 4px 10px -3px rgba(26, 107, 60, .55); }
-
-        /* Table */
-        .asset-thead { background: linear-gradient(90deg, #e6f3eb 0%, #f4faf6 100%); border-bottom: 2px solid #cfe8d8 !important; }
-        .asset-row { transition: background-color .12s ease, box-shadow .12s ease; }
-        .asset-row:hover { background: #f3faf5; box-shadow: inset 3px 0 0 #1a6b3c; }
+        /* ---- Search + filter toolbar ---- */
+        .sp-tb { padding: 14px 16px; }
+        .sp-tb__row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+        .sp-tb__search { position: relative; flex: 1 1 280px; min-width: 0; }
+        .sp-tb__icon { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: #9ca3af; pointer-events: none; }
+        .sp-tb__input { display: block; width: 100%; height: 48px; padding: 0 42px 0 42px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: .875rem; color: #111827; }
+        .sp-tb__input::placeholder { color: #9ca3af; }
+        .sp-tb__input:focus { border-color: #1a6b3c; outline: 3px solid rgba(26, 107, 60, .15); outline-offset: 0; box-shadow: none; }
+        .sp-tb__clear { position: absolute; right: 8px; top: 50%; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; transform: translateY(-50%); border-radius: 9999px; color: #9ca3af; }
+        .sp-tb__clear:hover { background: #f3f4f6; color: #374151; }
+        .sp-tb__clear svg { width: 15px; height: 15px; }
+        .sp-tb__filters { display: flex; flex-wrap: wrap; gap: 10px; }
+        .sp-sel { position: relative; width: 204px; }
+        .sp-sel label { position: absolute; left: 13px; top: 7px; z-index: 1; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: #6b7280; pointer-events: none; }
+        .sp-sel select { display: block; width: 100%; height: 48px; padding: 18px 32px 0 13px; border: 1px solid #d1d5db; border-radius: 12px; background-color: #fff; font-size: .875rem; font-weight: 500; color: #111827; cursor: pointer; text-overflow: ellipsis; }
+        .sp-sel select:focus { border-color: #1a6b3c; outline: 3px solid rgba(26, 107, 60, .15); outline-offset: 0; box-shadow: none; }
+        .sp-sel.is-on select { border-color: #1a6b3c; background-color: #f0f9f3; }
+        .sp-sel.is-on label { color: #1a6b3c; }
+        .sp-tb__toggle { display: none; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font: inherit; font-size: .875rem; font-weight: 600; color: #374151; cursor: pointer; }
+        .sp-tb__toggle svg { width: 17px; height: 17px; }
+        .sp-tb__toggle b { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; background: #1a6b3c; color: #fff; font-size: 11px; font-weight: 700; }
+        .sp-tb__toggle.is-open { border-color: #1a6b3c; background: #f0f9f3; color: #14532d; }
+        .sp-tb__hint { display: none; margin: 8px 2px 0; font-size: 11.5px; color: #6b7280; }
+        .sp-tb:focus-within .sp-tb__hint { display: block; }
+        @media (max-width: 719px) {
+            .sp-tb__search { flex: 1 1 0; }
+            .sp-tb__toggle { display: inline-flex; }
+            .sp-tb__filters { display: none; flex: 1 1 100%; flex-direction: column; }
+            .sp-tb__filters.is-open { display: flex; }
+            .sp-sel { width: 100%; }
+        }
+        html.dark .sp-tb__input, html.dark .sp-sel select, html.dark .sp-tb__toggle { background-color: #1b232c; border-color: #2f3d4d; color: #f6f8fb; }
+        html.dark .sp-tb__input::placeholder { color: #8493a5; }
+        html.dark .sp-tb__input.filter-active { background-color: #12261b; border-color: #34c782; }
+        html.dark .sp-sel label { color: #a7b3c1; }
+        html.dark .sp-sel.is-on select { background-color: #12261b; border-color: #34c782; }
+        html.dark .sp-sel.is-on label { color: #7ee2ae; }
+        html.dark .sp-tb__toggle.is-open { background: #12261b; border-color: #34c782; color: #d1fae5; }
+        html.dark .sp-tb__hint { color: #a7b3c1; }
+        html.dark .sp-tb__clear:hover { background: #212c38; color: #fff; }
         .soft-green { background: #ecf7f0; color: #1a6b3c; }
         .soft-green:hover { background: #d8f0e1; }
     </style>
 
-    <div class="py-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <div class="py-8 sp-page mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
 
         @if(session('status'))
             <div class="p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-100">{{ session('status') }}</div>
@@ -141,80 +135,52 @@
             ];
         @endphp
 
-        {{-- At-a-glance overview --}}
-        <div id="supply-overview" data-live-list class="space-y-6">
+        {{-- At-a-glance overview: five numbers in one card, then the categories as a single row of chips --}}
+        @php
+            $kpiSub = ['hero' => $scoped ? 'In this view' : 'Across all branches', 'green' => 'Comfortably stocked', 'gold' => 'Plan a reorder', 'orange' => 'Reorder now', 'rose' => 'Needs restocking'];
+        @endphp
+        <div id="supply-overview" data-live-list class="space-y-4">
             {{-- Heads-up for the people who restock: anything critical or out is urgent. --}}
             @if($canManage && ($summary['critical'] + $summary['out']) > 0)
-                <a href="{{ $toggle('status', $summary['critical'] > 0 ? 'critical' : 'out') }}"
-                   class="flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900 hover:bg-orange-100/70 transition">
-                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-100 text-orange-600 shrink-0">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-                    </span>
+                <a href="{{ $toggle('status', $summary['critical'] > 0 ? 'critical' : 'out') }}" class="sp-alert">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
                     <p class="min-w-0">
-                        <span class="font-semibold">{{ $summary['critical'] + $summary['out'] }} item{{ $summary['critical'] + $summary['out'] === 1 ? '' : 's' }} to reorder now</span>
-                        <span class="text-orange-800/80">— {{ $summary['critical'] }} critical, {{ $summary['out'] }} out of stock</span>
+                        <b>{{ $summary['critical'] + $summary['out'] }} item{{ $summary['critical'] + $summary['out'] === 1 ? '' : 's' }} to reorder now</b>
+                        <span class="opacity-80">({{ $summary['critical'] }} critical, {{ $summary['out'] }} out of stock)</span>
                     </p>
-                    <span class="ml-auto text-xs font-semibold hidden sm:block">Review →</span>
+                    <span class="sp-alert__go">Review →</span>
                 </a>
             @endif
 
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <nav class="sp-kpis" aria-label="Stock overview">
                 @foreach($statCards as $card)
-                    <a href="{{ $card['href'] }}" class="stat-card tone-{{ $card['tone'] }} {{ $card['on'] ? 'is-on' : '' }} {{ $card['tone'] === 'hero' ? 'col-span-2 lg:col-span-1' : '' }}">
-                        <div class="flex items-start justify-between">
-                            <p class="lbl text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $card['label'] }}</p>
-                            <span class="stat-icon">
-                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">{!! $card['icon'] !!}</svg>
-                            </span>
-                        </div>
-                        <p class="val mt-2 text-4xl font-bold text-gray-900 tabular-nums">{{ number_format($card['value']) }}</p>
-                        <p class="sub mt-1 text-xs text-gray-500">{{ $card['sub'] }}</p>
+                    <a href="{{ $card['href'] }}" class="sp-kpi sp-kpi--{{ $card['tone'] }} {{ $card['on'] ? 'is-on' : '' }}" @if($card['on']) aria-current="true" @endif>
+                        <span class="sp-kpi__label">{{ $card['label'] }}</span>
+                        <span class="sp-kpi__value">{{ number_format($card['value']) }}@if($card['pct'] !== null)<small>{{ $card['pct'] }}%</small>@endif</span>
+                        <span class="sp-kpi__sub">{{ $kpiSub[$card['tone']] ?? $card['sub'] }}</span>
                         @if($card['pct'] !== null)
-                            <div class="stat-bar mt-3"><div style="width: {{ $card['pct'] }}%"></div></div>
+                            <span class="sp-kpi__bar" aria-hidden="true"><i style="width: {{ $card['pct'] }}%"></i></span>
                         @endif
                     </a>
                 @endforeach
-            </div>
+            </nav>
 
-            {{-- Breakdown by category --}}
-            <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-4 sm:p-5">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                        <span class="w-1.5 h-4 rounded-full" style="background-color:#1a6b3c;"></span>
-                        Supplies by category
-                    </h3>
-                    <p class="text-xs text-gray-400 hidden sm:block">Click a category to filter the list</p>
-                </div>
-                <div class="tile-strip grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    @foreach($summary['byCategory'] as $code => $row)
-                        @php
-                            $active = request('category') === $code;
-                            $attention = $row['low'] + $row['critical'] + $row['out'];
-                        @endphp
-                        <a href="{{ $toggle('category', $code) }}" class="type-card {{ $active ? 'is-on' : '' }}">
-                            @if($attention > 0)<span class="tile-flag" aria-hidden="true"></span>@endif
-                            <div class="flex items-center gap-3">
-                                <span class="type-chip {{ $row['total'] > 0 || $active ? '' : 'is-empty' }}">
-                                    <x-supply-icon :category="$code" />
-                                </span>
-                                <div class="min-w-0">
-                                    <p class="text-2xl font-bold leading-none tabular-nums {{ $row['total'] > 0 ? 'text-gray-900' : 'text-gray-300' }}">{{ number_format($row['total']) }}</p>
-                                    <p class="text-xs font-medium mt-1 truncate {{ $row['total'] > 0 ? 'text-gray-600' : 'text-gray-400' }}">{{ $row['label'] }}</p>
-                                </div>
-                            </div>
-                            <p class="mt-3 text-[11px] font-medium flex items-center {{ $row['total'] === 0 ? 'text-gray-400' : ($attention > 0 ? 'text-amber-600' : '') }}"
-                               @if($row['total'] > 0 && $attention === 0) style="color:#1a6b3c;" @endif>
-                                @if($row['total'] === 0)
-                                    None yet
-                                @elseif($attention > 0)
-                                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>{{ $attention }} need{{ $attention === 1 ? 's' : '' }} restocking
-                                @else
-                                    <span class="inline-block w-1.5 h-1.5 rounded-full mr-1.5" style="background-color:#1a6b3c;"></span>All stocked
-                                @endif
-                            </p>
-                        </a>
-                    @endforeach
-                </div>
+            <div class="sp-cats" role="list" aria-label="Filter by category">
+                <a href="{{ $toggle('category', null) }}" role="listitem" class="sp-cat sp-cat--all {{ request('category') ? '' : 'is-on' }}">All items</a>
+                @foreach($summary['byCategory'] as $code => $row)
+                    @php
+                        $active = request('category') === $code;
+                        $attention = $row['low'] + $row['critical'] + $row['out'];
+                    @endphp
+                    <a href="{{ $toggle('category', $code) }}" role="listitem"
+                       class="sp-cat {{ $active ? 'is-on' : '' }} {{ $row['total'] === 0 && ! $active ? 'is-empty' : '' }}"
+                       @if($attention > 0) title="{{ $attention }} need{{ $attention === 1 ? 's' : '' }} restocking" @endif>
+                        <span class="sp-cat__ico"><x-supply-icon :category="$code" /></span>
+                        <span>{{ $row['label'] }}</span>
+                        <span class="sp-cat__n">{{ number_format($row['total']) }}</span>
+                        @if($attention > 0 && ! $active)<span class="sp-cat__dot" aria-hidden="true"></span>@endif
+                    </a>
+                @endforeach
             </div>
         </div>
 
@@ -248,52 +214,47 @@
             }
         @endphp
 
-        <form method="GET" action="{{ route('supplies.index') }}" data-live-filter class="bg-white shadow-sm rounded-2xl border border-gray-100 p-4 space-y-4"
+        @php $activeFilters = count($chips) - (filled(request('search')) ? 1 : 0); @endphp
+        <form method="GET" action="{{ route('supplies.index') }}" data-live-filter class="sp-card sp-tb"
               x-data="{ filters: {{ (count($chips) - (filled(request('search')) ? 1 : 0) - (! empty($locationIsDefault) ? 1 : 0)) > 0 ? 'true' : 'false' }} }">
-            <div class="flex items-center gap-2">
-            <div class="min-w-0 flex-1">
-                {{-- The icon and the clear (x) button are centred on the INPUT only. They used to sit in a wrapper that also held the hint
-                     text below, so "50% down" landed on the bottom edge of the box. --}}
-                <div class="supply-search relative">
-                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
-                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Search supplies" autocomplete="off" enterkeyhint="search" aria-label="Search supplies by name, brand, model or item code"
-                           class="block w-full min-h-[44px] pl-11 pr-11 rounded-xl border-gray-300 focus:border-green-700 focus:ring-green-700 text-sm {{ filled(request('search')) ? 'filter-active' : '' }}">
+            <div class="sp-tb__row">
+                <div class="sp-tb__search supply-search">
+                    <svg class="sp-tb__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Search supplies" autocomplete="off" enterkeyhint="search"
+                           aria-label="Search supplies by name, brand, model or item code"
+                           class="sp-tb__input {{ filled(request('search')) ? 'filter-active' : '' }}">
                     @if(filled(request('search')))
-                        <a href="{{ $toggle('search', null) }}" title="Clear search" aria-label="Clear search"
-                           class="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        <a href="{{ $toggle('search', null) }}" title="Clear search" aria-label="Clear search" class="sp-tb__clear">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                         </a>
                     @endif
                 </div>
-                <p class="mt-1.5 hidden text-[11px] text-gray-400 sm:block">Type any mix of name, brand, model or item code (SUP-0042). Every word you type must match, so more words = a narrower result.</p>
-            </div>
-                {{-- Phones: the dropdowns tuck away behind this button so the list stays in view. --}}
-                @php $activeFilters = count($chips) - (filled(request('search')) ? 1 : 0); @endphp
-                <button type="button" @click="filters = ! filters" :aria-expanded="filters" aria-controls="supply-filter-fields"
-                        class="btn btn-secondary shrink-0 sm:hidden" :class="filters ? 'border-green-700 bg-green-50 text-green-800' : ''">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18M6 12h12m-9 7.5h6" /></svg>
-                    Filters
-                    @if($activeFilters > 0)<span class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-green-700 px-1.5 text-[11px] font-semibold text-white">{{ $activeFilters }}</span>@endif
-                </button>
-            </div>
 
-            <div id="supply-filter-fields" class="hidden grid-cols-1 gap-3 sm:grid sm:grid-cols-3" :class="filters && '!grid'">
-                @foreach($filterFields as $f)
-                    @php $isOn = $fieldValue($f) !== '' && array_key_exists($fieldValue($f), $f['options']); @endphp
-                    <div class="min-w-0 filter-field">
-                        <label for="filter-{{ $f['name'] }}" class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-gray-400">{{ $f['label'] }}</label>
-                        <select id="filter-{{ $f['name'] }}" name="{{ $f['name'] }}"
-                                class="block w-full rounded-lg border-gray-300 focus:border-green-700 focus:ring-green-700 text-sm {{ $isOn ? 'filter-active font-medium' : '' }}">
-                            <option value="{{ $f['allValue'] ?? '' }}" @selected($fieldValue($f) === '')>{{ $f['all'] }}</option>
-                            @foreach($f['options'] as $value => $label)
-                                <option value="{{ $value }}" @selected($fieldValue($f) === (string) $value)>
-                                    {{ $label }}@if($f['name'] === 'location' && (string) $value === (string) auth()->user()->location) — your branch @elseif($f['name'] === 'location' && (string) $value === (string) config('supplies.main_branch')) — main stock @endif
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endforeach
+                {{-- Phones only: the dropdowns tuck away behind this button so the list stays in view. --}}
+                <button type="button" class="sp-tb__toggle" @click="filters = ! filters" :aria-expanded="filters" aria-controls="supply-filter-fields" :class="filters && 'is-open'">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18M6 12h12m-9 7.5h6" /></svg>
+                    <span>Filters</span>
+                    @if($activeFilters > 0)<b>{{ $activeFilters }}</b>@endif
+                </button>
+
+                <div id="supply-filter-fields" class="sp-tb__filters" :class="filters && 'is-open'">
+                    @foreach($filterFields as $f)
+                        @php $isOn = $fieldValue($f) !== '' && array_key_exists($fieldValue($f), $f['options']); @endphp
+                        <div class="sp-sel {{ $isOn ? 'is-on' : '' }}">
+                            <label for="filter-{{ $f['name'] }}">{{ $f['label'] }}</label>
+                            <select id="filter-{{ $f['name'] }}" name="{{ $f['name'] }}">
+                                <option value="{{ $f['allValue'] ?? '' }}" @selected($fieldValue($f) === '')>{{ $f['all'] }}</option>
+                                @foreach($f['options'] as $value => $label)
+                                    <option value="{{ $value }}" @selected($fieldValue($f) === (string) $value)>
+                                        {{ $label }}@if($f['name'] === 'location' && (string) $value === (string) auth()->user()->location) — your branch @elseif($f['name'] === 'location' && (string) $value === (string) config('supplies.main_branch')) — main stock @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
             </div>
+            <p class="sp-tb__hint">Tip: type any mix of name, brand, model or item code (SUP-0042). Every word must match, so more words means a narrower result.</p>
 
             <div id="supply-chips" data-live-list style="margin-top:0">
                 @if($locationIsDefault)
@@ -320,9 +281,9 @@
             </div>
         </form>
 
-        <div id="supply-results" data-live-list data-live-scroll class="space-y-6">
+        <div id="supply-results" data-live-list data-live-scroll class="space-y-4">
             {{-- Item + Stock always show; everything else folds in progressively so the table never scrolls sideways. --}}
-            <div class="md:bg-white md:shadow-sm md:rounded-2xl md:border md:border-gray-100 md:overflow-hidden">
+            <div>
                 @if($supplies->isEmpty())
                     <div class="flex flex-col items-center justify-center rounded-2xl border border-gray-100 bg-white px-6 py-14 text-center shadow-sm md:rounded-none md:border-0 md:shadow-none">
                         @if($hasFilters)
@@ -350,6 +311,7 @@
                                 $qtyColor = ['ok' => 'text-gray-900', 'low' => 'text-amber-700', 'critical' => 'text-orange-600', 'out' => 'text-rose-600'][$supply->stock_status];
                                 $reserved = $supply->reserved_quantity;
                                 $canRequest = $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
+                                $alreadyAsked = in_array($supply->id, $requestedIds, true);
                                 $detail = collect([$supply->brand, $supply->model_no])->filter()->implode(' · ');
                             @endphp
                             <x-m-card :href="route('supplies.show', $supply)" :label="'View '.$supply->name">
@@ -373,12 +335,21 @@
                                 <x-m-meta label="Category" wide>{{ $supply->category_label }}</x-m-meta>
 
                                 <x-slot name="actions">
+                                    @if($canRequest && ! $alreadyAsked)
+                                        <div x-data class="flex-1 flex">
+                                            <button type="button" class="btn btn-primary btn-sm w-full" x-show="! $store.basket.has({{ $supply->id }})" @click="$store.basket.add(@js($supply->basketPayload()))">Add to request</button>
+                                            <div class="sp-step w-full justify-between" x-show="$store.basket.has({{ $supply->id }})" x-cloak>
+                                                <button type="button" @click="$store.basket.dec({{ $supply->id }})" aria-label="One fewer">&minus;</button>
+                                                <output x-text="$store.basket.qty({{ $supply->id }}) + ' in request'"></output>
+                                                <button type="button" @click="$store.basket.inc({{ $supply->id }})" :disabled="$store.basket.qty({{ $supply->id }}) >= {{ $supply->available_quantity }}" aria-label="One more">+</button>
+                                            </div>
+                                        </div>
+                                    @elseif($alreadyAsked)
+                                        <span class="sp-tag flex-1 justify-center">Already requested</span>
+                                    @endif
                                     <a href="{{ route('supplies.show', $supply) }}" class="btn btn-secondary btn-sm flex-1">View</a>
                                     @if($canManage)
                                         <a href="{{ route('supplies.edit', $supply) }}" class="btn btn-soft btn-sm flex-1">Edit</a>
-                                    @endif
-                                    @if($canRequest)
-                                        <a href="{{ route('supplies.show', [$supply, 'request' => 1]) }}" class="btn btn-primary btn-sm flex-1">Request</a>
                                     @endif
                                     @if($isAdmin)
                                         <x-confirm-action-modal
@@ -397,89 +368,113 @@
                     </div>
 
                     {{-- Tablets and up: the table --}}
-                    <table class="hidden w-full text-sm md:table">
-                        <thead>
-                            <tr class="asset-thead border-b border-gray-200">
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500">Item</th>
-                                <th class="hidden lg:table-cell px-4 py-3 text-left text-xs font-semibold text-gray-500">Category</th>
-                                <th class="hidden md:table-cell px-4 py-3 text-left text-xs font-semibold text-gray-500">Branch</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 whitespace-nowrap">In Stock</th>
-                                <th class="hidden sm:table-cell px-4 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
-                                <th class="w-28 sm:w-48 px-3 sm:px-4 py-3"></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach($supplies as $supply)
-                                @php
-                                    $qtyColor = ['ok' => 'text-gray-900', 'low' => 'text-amber-700', 'critical' => 'text-orange-600', 'out' => 'text-rose-600'][$supply->stock_status];
-                                    $reserved = $supply->reserved_quantity;
-                                    // Staff can ask for it when some is free and it's kept at their own branch.
-                                    $canRequest = $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
-                                    $detail = collect([$supply->brand, $supply->model_no])->filter()->implode(' · ');
-                                @endphp
-                                <tr class="asset-row">
-                                    <td class="px-4 py-3.5 max-w-0 w-full align-top">
-                                        <div class="flex items-start gap-3">
-                                            {{-- The photo helps people pick the right item, so it shows on phones too. --}}
-                                            <a href="{{ route('supplies.show', $supply) }}" tabindex="-1" aria-hidden="true" class="shrink-0">
-                                                <x-supply-image :supply="$supply" size="sm" />
-                                            </a>
-                                            <div class="min-w-0">
-                                                <a href="{{ route('supplies.show', $supply) }}" class="font-medium text-gray-800 hover:text-green-800 truncate block">{!! \App\Support\SearchHighlight::apply($supply->name, request('search')) !!}</a>
-                                                <p class="text-xs text-gray-400 mt-0.5 truncate">
-                                                    <span class="font-mono">{{ $supply->code }}</span>@if($detail) · {!! \App\Support\SearchHighlight::apply($detail, request('search')) !!}@endif
-                                                </p>
-                                                {{-- Folds in whatever's hidden at this breakpoint --}}
-                                                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-gray-500 mt-1 lg:hidden">
-                                                    <span>{{ $supply->category_label }}</span>
-                                                    <span class="md:hidden text-gray-300">·</span>
-                                                    <span class="md:hidden">{{ $supply->branch_name ?? '—' }}</span>
-                                                    <span class="sm:hidden"><x-supply-status-badge :status="$supply->stock_status" class="!py-0.5 !text-[11px]" /></span>
+                    <div class="sp-card hidden md:block">
+                        <table class="sp-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="hidden lg:table-cell">Category</th>
+                                    <th class="hidden md:table-cell">Branch</th>
+                                    <th>In stock</th>
+                                    <th class="hidden sm:table-cell">Status</th>
+                                    <th class="sp-th-actions"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($supplies as $supply)
+                                    @php
+                                        $reserved = $supply->reserved_quantity;
+                                        // Anyone can ask for it when some is free and it's kept at their own branch (or the main stock).
+                                        $canRequest = $supply->available_quantity > 0 && $supply->canBeRequestedBy($user);
+                                        $alreadyAsked = in_array($supply->id, $requestedIds, true);
+                                        $detail = collect([$supply->brand, $supply->model_no])->filter()->implode(' · ');
+                                        $meterPct = $supply->reorder_level > 0
+                                            ? min(100, (int) round($supply->quantity / ($supply->reorder_level * 2) * 100))
+                                            : ($supply->quantity > 0 ? 100 : 0);
+                                    @endphp
+                                    <tr class="sp-row">
+                                        <td class="max-w-0 w-full">
+                                            <div class="sp-item">
+                                                <a href="{{ route('supplies.show', $supply) }}" tabindex="-1" aria-hidden="true" class="shrink-0"><x-supply-image :supply="$supply" size="sm" /></a>
+                                                <div class="min-w-0">
+                                                    <a href="{{ route('supplies.show', $supply) }}" class="sp-item__name">{!! \App\Support\SearchHighlight::apply($supply->name, request('search')) !!}</a>
+                                                    <p class="sp-item__sub"><span class="font-mono">{{ $supply->code }}</span>@if($detail) · {!! \App\Support\SearchHighlight::apply($detail, request('search')) !!}@endif</p>
+                                                    <p class="sp-item__fold lg:hidden">{{ $supply->category_label }}<span class="md:hidden"> · {{ $supply->branch_name ?? '—' }}</span></p>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td class="hidden lg:table-cell px-4 py-3.5 text-gray-600 align-top whitespace-nowrap">{{ $supply->category_label }}</td>
-                                    <td class="hidden md:table-cell px-4 py-3.5 text-gray-600 align-top whitespace-nowrap">{{ $supply->branch_name ?? '—' }}</td>
-                                    <td class="px-4 py-3.5 align-top whitespace-nowrap">
-                                        <p class="font-semibold tabular-nums {{ $qtyColor }}">{{ number_format($supply->quantity) }} <span class="text-xs font-normal text-gray-400">{{ $supply->unit }}</span></p>
-                                        @if($reserved > 0)
-                                            <p class="text-[11px] text-sky-600 mt-0.5">{{ number_format($reserved) }} reserved</p>
-                                        @elseif($canManage)
-                                            <p class="text-[11px] text-gray-400 mt-0.5">Reorder at {{ number_format($supply->reorder_level) }}</p>
-                                        @endif
-                                    </td>
-                                    <td class="hidden sm:table-cell px-4 py-3.5 align-top whitespace-nowrap">
-                                        <x-supply-status-badge :status="$supply->stock_status" />
-                                    </td>
-                                    <td class="px-3 sm:px-4 py-3.5 text-right whitespace-nowrap align-top">
-                                        <a href="{{ route('supplies.show', $supply) }}" class="btn btn-light btn-sm mr-1.5">View</a>
-                                        @if($canManage)
-                                            <a href="{{ route('supplies.edit', $supply) }}" class="inline-flex items-center rounded-md soft-green px-2.5 py-1 font-medium text-xs {{ $isAdmin ? 'mr-1.5' : '' }}">Edit</a>
-                                        @endif
-                                    @if($canRequest)
-                                            <a href="{{ route('supplies.show', [$supply, 'request' => 1]) }}" class="btn btn-primary btn-sm">Request</a>
-                                        @endif
-                                        @if($isAdmin)
-                                            <x-confirm-action-modal
-                                                id="delete-supply-{{ $supply->id }}"
-                                                action="{{ route('admin.supplies.destroy', $supply) }}"
-                                                title="Delete this item?"
-                                                message="Remove {{ $supply->name }} ({{ $supply->code }}) and its stock history? This can't be undone."
-                                                confirm-label="Delete Item"
-                                                trigger-label="Delete"
-                                                trigger-class="inline-flex items-center rounded-md bg-rose-50 px-2.5 py-1 text-rose-600 hover:bg-rose-100 font-medium text-xs"
-                                            />
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                                        </td>
+                                        <td class="hidden lg:table-cell whitespace-nowrap text-gray-600">{{ $supply->category_label }}</td>
+                                        <td class="hidden md:table-cell whitespace-nowrap text-gray-600">{{ $supply->branch_name ?? '—' }}</td>
+                                        <td class="sp-stock">
+                                            <p class="sp-stock__n sp-qty--{{ $supply->stock_status }}">{{ number_format($supply->quantity) }} <small>{{ $supply->unit }}</small></p>
+                                            <span class="sp-meter sp-meter--{{ $supply->stock_status }}" title="Reorder level: {{ number_format($supply->reorder_level) }}"><i style="width: {{ $meterPct }}%"></i></span>
+                                            @if($reserved > 0)
+                                                <p class="sp-stock__note sp-stock__note--reserved">{{ number_format($reserved) }} reserved</p>
+                                            @elseif($canManage)
+                                                <p class="sp-stock__note">Reorder at {{ number_format($supply->reorder_level) }}</p>
+                                            @endif
+                                        </td>
+                                        <td class="hidden sm:table-cell whitespace-nowrap"><x-supply-status-badge :status="$supply->stock_status" /></td>
+                                        <td class="sp-td-actions">
+                                            <div class="sp-actions">
+                                                @if($canRequest && ! $alreadyAsked)
+                                                    <div x-data class="sp-reqctl">
+                                                        <button type="button" class="btn btn-primary btn-sm" x-show="! $store.basket.has({{ $supply->id }})"
+                                                                @click="$store.basket.add(@js($supply->basketPayload()))">
+                                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+                                                            Add
+                                                        </button>
+                                                        <div class="sp-step" x-show="$store.basket.has({{ $supply->id }})" x-cloak>
+                                                            <button type="button" @click="$store.basket.dec({{ $supply->id }})" aria-label="One fewer {{ $supply->name }}">&minus;</button>
+                                                            <output x-text="$store.basket.qty({{ $supply->id }})" aria-live="polite"></output>
+                                                            <button type="button" @click="$store.basket.inc({{ $supply->id }})" :disabled="$store.basket.qty({{ $supply->id }}) >= {{ $supply->available_quantity }}" aria-label="One more {{ $supply->name }}">+</button>
+                                                        </div>
+                                                    </div>
+                                                @elseif($alreadyAsked)
+                                                    <span class="sp-tag" title="You already have a request for this item in progress">Requested</span>
+                                                @endif
+
+                                                @if($canManage)
+                                                    <div class="um-menu" x-data="{ open: false, up: false }"
+                                                         @keydown.escape.window="open = false" @click.outside="open = false" @open-modal.window="open = false">
+                                                        <button type="button" class="um-kebab" aria-haspopup="menu" :aria-expanded="open" aria-label="More actions for {{ $supply->name }}"
+                                                                @click="up = ($el.getBoundingClientRect().bottom + 220 > window.innerHeight); open = ! open">
+                                                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+                                                        </button>
+                                                        <div class="um-panel" :class="up && 'um-panel--up'" x-show="open" x-cloak role="menu">
+                                                            <a role="menuitem" href="{{ route('supplies.show', $supply) }}" class="um-item um-i-view">View item</a>
+                                                            <a role="menuitem" href="{{ route('supplies.edit', $supply) }}" class="um-item um-i-edit">Edit item</a>
+                                                            @if($isAdmin)
+                                                                <div class="um-sep" role="separator"></div>
+                                                                <x-confirm-action-modal
+                                                                    id="delete-supply-{{ $supply->id }}"
+                                                                    action="{{ route('admin.supplies.destroy', $supply) }}"
+                                                                    title="Delete this item?"
+                                                                    message="Remove {{ $supply->name }} ({{ $supply->code }}) and its stock history? This can't be undone."
+                                                                    confirm-label="Delete Item"
+                                                                    trigger-label="Delete item"
+                                                                    trigger-class="um-item um-i-delete um-item--danger"
+                                                                />
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                @else
+                                                    <a href="{{ route('supplies.show', $supply) }}" class="btn btn-light btn-sm">Details</a>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </div>
 
             <div class="bg-white border border-gray-200 rounded-xl px-4 py-3.5">{{ $supplies->links() }}</div>
         </div>
     </div>
+
+    {{-- The request basket: add several items, send one request --}}
+    @include('admin.supplies._basket', ['onIndex' => true])
 </x-app-layout>

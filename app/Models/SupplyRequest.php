@@ -30,6 +30,7 @@ class SupplyRequest extends Model
     ];
 
     protected $fillable = [
+        'batch_id',
         'supply_id',
         'ticket_id',
         'user_id',
@@ -60,6 +61,56 @@ class SupplyRequest extends Model
     public function supply()
     {
         return $this->belongsTo(Supply::class);
+    }
+
+    /**
+     * Every item of the request this row belongs to (this row included), when the request asked for
+     * several items at once. Rows of the same request share `batch_id`.
+     */
+    public function batchItems()
+    {
+        return $this->hasMany(self::class, 'batch_id', 'batch_id')->orderBy('id');
+    }
+
+    /** All items of this request, in order — a single row for an ordinary one-item request. */
+    public function lines(): \Illuminate\Support\Collection
+    {
+        if (! $this->batch_id) {
+            return collect([$this]);
+        }
+
+        $lines = $this->relationLoaded('batchItems') ? $this->batchItems : $this->batchItems()->with('supply')->get();
+
+        return $lines->isEmpty() ? collect([$this]) : $lines->values();
+    }
+
+    public function isBatch(): bool
+    {
+        return $this->lines()->count() > 1;
+    }
+
+    /** "1 × Black ink, 2 × Cyan ink and 2 more" — a short description for messages and logs. */
+    public function lineSummary(int $limit = 3): string
+    {
+        $parts = $this->lines()->map(fn (self $l) => number_format($l->quantity).' × '.($l->supply?->name ?? 'a removed item'));
+
+        if ($parts->count() <= $limit) {
+            return $parts->implode(', ');
+        }
+
+        return $parts->take($limit)->implode(', ').' and '.($parts->count() - $limit).' more';
+    }
+
+    /** One row per request in lists: the first item of a batch stands for the whole batch. */
+    public function scopeLeaders(Builder $query): Builder
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('supply_requests.batch_id')
+                ->orWhereIn('supply_requests.id', DB::table('supply_requests as sr_first')
+                    ->selectRaw('MIN(sr_first.id)')
+                    ->whereNotNull('sr_first.batch_id')
+                    ->groupBy('sr_first.batch_id'));
+        });
     }
 
     public function ticket()
@@ -106,7 +157,7 @@ class SupplyRequest extends Model
             ->filter(fn (self $r) => $r->requester && $approver->isApproverFor($r->requester))
             ->pluck('id');
 
-        return static::query()->whereIn('supply_requests.id', $ids);
+        return static::query()->leaders()->whereIn('supply_requests.id', $ids);
     }
 
     /** Anything not finished yet from the requester's point of view: awaiting approval, or approved and waiting for IT. */
@@ -146,23 +197,34 @@ class SupplyRequest extends Model
     }
 
     /**
-     * A department head approves: re-check the stock, then create the ticket for IT Support.
-     * Stock is only reserved from this moment (the request becomes "pending"). Safe against
-     * two heads clicking at once — the row is locked and only a request still awaiting approval is acted on.
+     * The rows that are decided together: every item of this request. A batch is all or nothing.
+     * Locked so two people cannot decide the same request at the same time.
+     */
+    private function lockedGroup(): \Illuminate\Support\Collection
+    {
+        $query = static::query()->lockForUpdate();
+        $query = $this->batch_id ? $query->where('batch_id', $this->batch_id) : $query->whereKey($this->getKey());
+
+        return $query->orderBy('id')->get();
+    }
+
+    /**
+     * A department head approves: re-check the stock of every item, then create ONE ticket for IT Support.
+     * Stock is only reserved from this moment (the items become "pending"). Safe against two heads
+     * clicking at once — the rows are locked and only a request still awaiting approval is acted on.
      *
-     * @throws DomainException when it was already handled or there isn't enough stock any more
+     * @throws DomainException when it was already handled or there isn't enough stock of an item any more
      */
     public function approveBy(User $head): Ticket
     {
         return DB::transaction(function () use ($head) {
-            $request = static::query()->whereKey($this->getKey())->lockForUpdate()->first();
+            $rows = $this->lockedGroup();
 
-            if (! $request || $request->status !== 'for_approval') {
+            if ($rows->isEmpty() || $rows->contains(fn (self $r) => $r->status !== 'for_approval')) {
                 throw new DomainException('This request was already handled by another department head.');
             }
 
-            $supply = Supply::query()->whereKey($request->supply_id)->lockForUpdate()->firstOrFail();
-            $requester = $request->requester;
+            $requester = $rows->first()->requester;
 
             if (! $requester) {
                 throw new DomainException('The person who made this request no longer has an account.');
@@ -172,78 +234,117 @@ class SupplyRequest extends Model
                 throw new DomainException("{$requester->name}'s profile has no department or branch set, so a ticket can't be created. Ask an administrator to complete it.");
             }
 
-            $available = $supply->available_quantity;
-            if ($available < $request->quantity) {
-                throw new DomainException($available > 0
-                    ? "Only {$available} {$supply->unit} of {$supply->name} are available now — less than the {$request->quantity} requested. You can decline and ask the requester to send a smaller request."
-                    : "{$supply->name} is out of stock or fully reserved right now. You can decline the request and let the requester know.");
+            // Lock the items in a fixed order (no deadlocks) and check every one before changing anything.
+            $supplies = Supply::query()->whereIn('id', $rows->pluck('supply_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $problems = [];
+
+            foreach ($rows as $row) {
+                $supply = $supplies->get($row->supply_id);
+                $available = $supply?->available_quantity ?? 0;
+
+                if (! $supply || $available < $row->quantity) {
+                    $name = $supply?->name ?? 'a removed item';
+                    $problems[] = $available > 0
+                        ? "Only {$available} {$supply->unit} of {$name} are available now — less than the {$row->quantity} requested."
+                        : "{$name} is out of stock or fully reserved right now.";
+                }
             }
 
-            $shipFrom = $supply->location !== $requester->location
-                ? "\nStock is at {$supply->branch_name}; deliver to {$requester->branch_name}."
+            if ($problems) {
+                throw new DomainException(implode(' ', $problems).' You can decline and ask the requester to send a smaller request.');
+            }
+
+            $first = $rows->first();
+            $lines = $rows->map(function (self $row) use ($supplies) {
+                $supply = $supplies->get($row->supply_id);
+
+                return "{$row->quantity} {$supply->unit} × {$supply->name} ({$supply->code})";
+            });
+
+            $shipFrom = $rows->map(fn (self $row) => $supplies->get($row->supply_id))
+                ->filter(fn (Supply $supply) => $supply->location !== $requester->location)
+                ->map(fn (Supply $supply) => $supply->branch_name)
+                ->unique()
+                ->values();
+
+            $shipNote = $shipFrom->isNotEmpty()
+                ? "\nStock is at {$shipFrom->implode(' and ')}; deliver to {$requester->branch_name}."
                 : '';
+
+            $what = $rows->count() === 1
+                ? "Supply request: {$lines->first()}\n"
+                : 'Supply request: '.$rows->count()." items\n".$lines->map(fn ($l) => "  • {$l}")->implode("\n")."\n";
 
             $ticket = Ticket::create([
                 'user_id' => $requester->id,
                 'department' => $requester->department->name,
                 'location' => trim($requester->branch_name.' Office'),
                 'category' => StoreTicketRequest::SUPPLY_CATEGORY,
-                'subcategory' => $supply->name,
+                'subcategory' => $rows->count() === 1 ? $supplies->get($first->supply_id)->name : $rows->count().' items',
                 'title' => StoreTicketRequest::SUPPLY_CATEGORY,
-                'priority' => $request->urgency === 'urgent' ? 'high' : 'medium',
+                'priority' => $first->urgency === 'urgent' ? 'high' : 'medium',
                 'status' => 'open',
-                'description' => "Supply request: {$request->quantity} {$supply->unit} × {$supply->name} ({$supply->code})\n"
-                    ."Needed for: {$request->purpose}\n"
-                    ."Approved by: {$head->name}".($head->position?->name ? " ({$head->position->name})" : '').' on '.now()->format('M j, Y g:i A').$shipFrom,
+                'description' => $what
+                    ."Needed for: {$first->purpose}\n"
+                    ."Approved by: {$head->name}".($head->position?->name ? " ({$head->position->name})" : '').' on '.now()->format('M j, Y g:i A').$shipNote,
             ]);
 
-            $request->update([
-                'ticket_id' => $ticket->id,
-                'status' => 'pending',
-                'approved_by' => $head->id,
-                'approved_at' => now(),
-            ]);
+            foreach ($rows as $row) {
+                $row->update([
+                    'ticket_id' => $ticket->id,
+                    'status' => 'pending',
+                    'approved_by' => $head->id,
+                    'approved_at' => now(),
+                ]);
+            }
 
-            $this->setRawAttributes($request->getAttributes(), true);
+            $this->setRawAttributes($rows->firstWhere('id', $this->getKey())?->getAttributes() ?? $first->getAttributes(), true);
+            $this->unsetRelation('batchItems');
 
             return $ticket;
         });
     }
 
-    /** A department head says no. Nothing was reserved, so there is nothing to give back. */
+    /** A department head says no (to the whole request). Nothing was reserved, so there is nothing to give back. */
     public function declineBy(User $head, string $reason): void
     {
         DB::transaction(function () use ($head, $reason) {
-            $request = static::query()->whereKey($this->getKey())->lockForUpdate()->first();
+            $rows = $this->lockedGroup();
 
-            if (! $request || $request->status !== 'for_approval') {
+            if ($rows->isEmpty() || $rows->contains(fn (self $r) => $r->status !== 'for_approval')) {
                 throw new DomainException('This request was already handled by another department head.');
             }
 
-            $request->update([
-                'status' => 'declined',
-                'declined_by' => $head->id,
-                'declined_at' => now(),
-                'decline_reason' => $reason,
-            ]);
+            foreach ($rows as $row) {
+                $row->update([
+                    'status' => 'declined',
+                    'declined_by' => $head->id,
+                    'declined_at' => now(),
+                    'decline_reason' => $reason,
+                ]);
+            }
 
-            $this->setRawAttributes($request->getAttributes(), true);
+            $this->setRawAttributes($rows->firstWhere('id', $this->getKey())?->getAttributes() ?? $rows->first()->getAttributes(), true);
+            $this->unsetRelation('batchItems');
         });
     }
 
-    /** The requester changes their mind while it is still waiting for approval. */
+    /** The requester changes their mind while it is still waiting for approval (the whole request is cancelled). */
     public function cancelWhileWaiting(): void
     {
         DB::transaction(function () {
-            $request = static::query()->whereKey($this->getKey())->lockForUpdate()->first();
+            $rows = $this->lockedGroup();
 
-            if (! $request || $request->status !== 'for_approval') {
+            if ($rows->isEmpty() || $rows->contains(fn (self $r) => $r->status !== 'for_approval')) {
                 throw new DomainException('This request can no longer be cancelled — it was already handled.');
             }
 
-            $request->update(['status' => 'cancelled']);
+            foreach ($rows as $row) {
+                $row->update(['status' => 'cancelled']);
+            }
 
-            $this->setRawAttributes($request->getAttributes(), true);
+            $this->setRawAttributes($rows->firstWhere('id', $this->getKey())?->getAttributes() ?? $rows->first()->getAttributes(), true);
+            $this->unsetRelation('batchItems');
         });
     }
 

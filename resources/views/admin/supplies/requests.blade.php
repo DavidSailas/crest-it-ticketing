@@ -76,43 +76,59 @@
                 <div class="space-y-3 md:space-y-0 md:divide-y md:divide-gray-100">
                     @foreach($requests as $r)
                         @php
-                            $available = $r->supply->available_quantity;
-                            $short = $available < $r->quantity;
-                        @endphp
-                        @php
+                            $lines = $r->lines();
+                            $lineShort = fn ($line) => $line->supply->available_quantity < $line->quantity;
+                            $anyShort = $lines->contains($lineShort);
+                            $anyEmpty = $lines->contains(fn ($line) => $line->supply->available_quantity <= 0);
                             $waitedDays = (int) $r->created_at->diffInDays(now());
                             $isFocus = $focus === $r->id;
                         @endphp
                         <div id="request-{{ $r->id }}" @if($isFocus) data-focus @endif
                              class="rounded-2xl border bg-white p-4 shadow-sm md:rounded-none md:border-0 md:shadow-none md:px-5 md:py-4 {{ $isFocus ? 'border-green-400 ring-2 ring-green-600/25 md:bg-green-50/40' : 'border-gray-100' }}">
                             <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                                <div class="flex items-start gap-3 min-w-0">
-                                    <x-supply-image :supply="$r->supply" size="md" />
-                                    <div class="min-w-0">
-                                        <a href="{{ route('supplies.show', $r->supply) }}" class="font-semibold text-gray-900 hover:text-green-800">{{ $r->supply->name }}</a>
-                                        <p class="text-sm text-gray-700 mt-0.5">
-                                            <span class="font-semibold tabular-nums">{{ number_format($r->quantity) }}</span> {{ $r->supply->unit }}
+                                <div class="min-w-0 flex-1">
+                                    @if($lines->count() > 1)
+                                        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">{{ $lines->count() }} items in this request</p>
+                                    @endif
+                                    <ul class="space-y-3">
+                                        @foreach($lines as $line)
+                                            <li class="flex items-start gap-3">
+                                                <x-supply-image :supply="$line->supply" size="md" />
+                                                <div class="min-w-0">
+                                                    <a href="{{ route('supplies.show', $line->supply) }}" class="font-semibold text-gray-900 hover:text-green-800">{{ $line->supply->name }}</a>
+                                                    <p class="text-sm text-gray-700 mt-0.5">
+                                                        <span class="font-semibold tabular-nums">{{ number_format($line->quantity) }}</span> {{ $line->supply->unit }}
+                                                    </p>
+                                                    <p class="text-xs mt-0.5 {{ $lineShort($line) ? 'text-orange-700 font-medium' : 'text-gray-400' }}">
+                                                        {{ number_format($line->supply->available_quantity) }} {{ $line->supply->unit }} available at {{ $line->supply->branch_name }}{{ $lineShort($line) ? ' — not enough for this request' : '' }}
+                                                    </p>
+                                                </div>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    <div class="mt-3 border-t border-gray-100 pt-3">
+                                        <p class="text-sm text-gray-600">
+                                            For: {{ $r->purpose }}
                                             @if($r->urgency === 'urgent')
                                                 <span class="ml-1.5 inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 ring-1 ring-inset ring-rose-200">Urgent</span>
                                             @endif
                                         </p>
-                                        <p class="text-sm text-gray-600 mt-1">For: {{ $r->purpose }}</p>
                                         <p class="text-xs text-gray-400 mt-1">
                                             by <span class="text-gray-600">{{ $r->requester?->name ?? 'a removed user' }}</span>
                                             @if($r->requester?->branch_name) · {{ $r->requester->branch_name }} @endif
                                             ·
                                             <span class="{{ $waitedDays >= 1 ? 'font-medium text-amber-700' : '' }}">waiting {{ $r->created_at->diffForHumans(null, true) }}</span>
                                         </p>
-                                        <p class="text-xs mt-1 {{ $short ? 'text-orange-700 font-medium' : 'text-gray-400' }}">
-                                            {{ number_format($available) }} {{ $r->supply->unit }} available at {{ $r->supply->branch_name }}{{ $short ? ' — not enough for this request' : '' }}
-                                        </p>
+                                        @if($anyShort && $lines->count() > 1)
+                                            <p class="mt-1.5 text-xs font-medium text-orange-700">Approving needs enough stock of every item. If one is short, decline and ask for a smaller request.</p>
+                                        @endif
                                     </div>
                                 </div>
 
                                 <div class="flex gap-2 md:shrink-0">
                                     <form method="POST" action="{{ route('supplies.requests.approve', $r) }}" class="flex-1 md:flex-none">
                                         @csrf
-                                        <button type="submit" @disabled($available <= 0) class="btn btn-primary w-full">Approve</button>
+                                        <button type="submit" @disabled($anyEmpty) class="btn btn-primary w-full">{{ $lines->count() > 1 ? 'Approve all' : 'Approve' }}</button>
                                     </form>
                                     <button type="button" x-data @click="$dispatch('open-modal', 'decline-{{ $r->id }}')"
                                             class="btn btn-secondary flex-1 md:flex-none">Decline</button>
@@ -126,7 +142,7 @@
                                 <input type="hidden" name="decline_id" value="{{ $r->id }}">
                                 <div class="px-6 pt-6 pb-2">
                                     <h2 class="text-lg font-semibold text-gray-900">Decline this request?</h2>
-                                    <p class="mt-0.5 text-sm text-gray-600">{{ number_format($r->quantity) }} {{ $r->supply->unit }} × {{ $r->supply->name }} for {{ $r->requester?->name }}</p>
+                                    <p class="mt-0.5 text-sm text-gray-600">{{ $r->lineSummary(6) }} for {{ $r->requester?->name }}</p>
                                 </div>
                                 <div class="px-6 py-4">
                                     <label for="decline-reason-{{ $r->id }}" class="block text-sm font-medium text-gray-700 mb-1.5">Reason (the requester will see this)</label>
@@ -148,11 +164,12 @@
                 {{-- Phones: one card per request --}}
                 <div class="space-y-3 md:hidden">
                     @foreach($requests as $r)
-                        @php $status = $r->display_status; @endphp
+                        @php $status = $r->display_status; $lines = $r->lines(); @endphp
                         <x-m-card :href="$r->ticket ? route('tickets.show', $r->ticket) : route('supplies.show', $r->supply)" :label="$r->ticket ? 'Open ticket '.$r->ticket->ticket_number : 'View '.$r->supply->name">
                             <x-slot name="lead"><x-supply-image :supply="$r->supply" size="md" /></x-slot>
-                            <x-slot name="title">{{ $r->supply->name }}</x-slot>
+                            <x-slot name="title">{{ $lines->count() > 1 ? $lines->count().' items' : $r->supply->name }}</x-slot>
                             <x-slot name="sub">
+                                @if($lines->count() > 1)<span class="block text-gray-600">{{ $r->lineSummary(3) }}</span>@endif
                                 <span class="font-mono font-semibold text-gray-600">{{ $r->ticket?->ticket_number ?? 'No ticket yet' }}</span> · {{ $r->purpose }}
                                 <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
                                     <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ $badge[$status] ?? $badge['pending'] }}">{{ $r->status_label }}</span>
@@ -169,8 +186,12 @@
                             </x-slot>
 
                             <x-m-meta label="Quantity">
-                                <span class="font-semibold tabular-nums">{{ number_format($r->quantity) }}</span>
-                                <span class="text-xs text-gray-400">{{ $r->supply->unit }}</span>
+                                @if($lines->count() > 1)
+                                    <span class="font-semibold tabular-nums">{{ $lines->count() }}</span> <span class="text-xs text-gray-400">items</span>
+                                @else
+                                    <span class="font-semibold tabular-nums">{{ number_format($r->quantity) }}</span>
+                                    <span class="text-xs text-gray-400">{{ $r->supply->unit }}</span>
+                                @endif
                             </x-m-meta>
                             <x-m-meta label="Requested">{{ $r->created_at->format('M j, Y') }}</x-m-meta>
                             @unless($isStaff)
@@ -186,7 +207,9 @@
                                         <button type="submit" class="btn btn-soft btn-sm w-full">Cancel request</button>
                                     </form>
                                 @endif
-                                <a href="{{ route('supplies.show', $r->supply) }}" class="btn btn-secondary btn-sm flex-1">View item</a>
+                                @if($lines->count() === 1)
+                                    <a href="{{ route('supplies.show', $r->supply) }}" class="btn btn-secondary btn-sm flex-1">View item</a>
+                                @endif
                             </x-slot>
                         </x-m-card>
                     @endforeach
@@ -208,13 +231,22 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach($requests as $r)
-                            @php $status = $r->display_status; @endphp
+                            @php $status = $r->display_status; $lines = $r->lines(); @endphp
                             <tr class="hover:bg-green-50/40 transition-colors">
                                 <td class="px-4 py-3.5 align-top max-w-0 w-full">
                                     <div class="flex items-start gap-3">
                                         <x-supply-image :supply="$r->supply" size="sm" />
                                         <div class="min-w-0">
+                                            @if($lines->count() > 1)
+                                                <p class="font-medium text-gray-800">{{ $lines->count() }} items</p>
+                                                <ul class="mt-1 space-y-0.5 text-xs text-gray-600">
+                                                    @foreach($lines as $line)
+                                                        <li class="truncate"><span class="font-semibold tabular-nums">{{ number_format($line->quantity) }}</span> × <a href="{{ route('supplies.show', $line->supply) }}" class="hover:text-green-800">{{ $line->supply->name }}</a>@if($line->status !== $r->status) <span class="text-gray-400">· {{ $line->status_label }}</span>@endif</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
                                             <a href="{{ route('supplies.show', $r->supply) }}" class="font-medium text-gray-800 hover:text-green-800 truncate block">{{ $r->supply->name }}</a>
+                                            @endif
                                             <p class="text-xs text-gray-400 mt-0.5 truncate">
                                                 <span class="font-mono">{{ $r->ticket?->ticket_number ?? 'No ticket yet' }}</span> · {{ $r->purpose }}
                                             </p>
@@ -228,7 +260,11 @@
                                     <td class="hidden md:table-cell px-4 py-3.5 align-top text-gray-600 whitespace-nowrap">{{ $r->requester?->name ?? 'a removed user' }}</td>
                                 @endunless
                                 <td class="px-4 py-3.5 align-top whitespace-nowrap font-semibold tabular-nums text-gray-800">
-                                    {{ number_format($r->quantity) }} <span class="text-xs font-normal text-gray-400">{{ $r->supply->unit }}</span>
+                                    @if($lines->count() > 1)
+                                        {{ $lines->count() }} <span class="text-xs font-normal text-gray-400">items</span>
+                                    @else
+                                        {{ number_format($r->quantity) }} <span class="text-xs font-normal text-gray-400">{{ $r->supply->unit }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3.5 align-top whitespace-nowrap">
                                     <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ $badge[$status] ?? $badge['pending'] }}">{{ $r->status_label }}</span>
@@ -251,7 +287,7 @@
                                             @csrf
                                             <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
                                         </form>
-                                    @else
+                                    @elseif($lines->count() === 1)
                                         <a href="{{ route('supplies.show', $r->supply) }}" class="text-xs font-medium text-gray-500 hover:text-gray-800">View item</a>
                                     @endif
                                 </td>

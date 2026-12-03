@@ -26,9 +26,6 @@
     $initialType = old('type', in_array($requested, ['in', 'out', 'count'], true) ? $requested : 'in');
     if ($initialType === 'out' && ! $isAdmin) { $initialType = 'in'; }
 
-    // Staff: ?request=1 (from the list's Request button) opens the request dialog straight away.
-    $openRequest = $mine && ! $myPending && $sameBranch && $available > 0
-        && ($errors->request->any() || request()->boolean('request'));
 
     $moveStyle = [
         'initial' => 'bg-slate-100 text-slate-600',
@@ -39,6 +36,7 @@
 @endphp
 
 <x-app-layout>
+    <link rel="stylesheet" href="{{ asset('css/supplies.css') }}">
     <x-slot name="header">
         <div class="flex justify-between items-center gap-3">
             <div class="min-w-0">
@@ -200,12 +198,13 @@
                                 <a href="{{ route('tickets.create') }}" class="font-medium text-green-700 hover:underline">open a ticket</a> if it's urgent.
                             </div>
                         @else
-                            <button type="button" x-data @click="$dispatch('open-modal', 'request-supply')"
+                            <button type="button" x-data @click="$store.basket.add(@js($supply->basketPayload())); $store.basket.open = true"
                                     class="btn btn-primary w-full">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" /></svg>
-                                Request this item
+                                Add to request
                             </button>
                             <p class="mt-2.5 text-center text-[11px] text-gray-400">
+                                You can add several items, such as all four printer inks, and send them as one request.
                                 @if($canManage && ! $isAdmin)
                                     IT asks the same way as everyone else: your head approves it, then another IT member hands it over, so every item is accounted for.
                                 @elseif($needsApproval)
@@ -445,84 +444,6 @@
         </x-modal>
     @endif
 
-    {{-- Request dialog (staff) --}}
-    @if($mine && ! $myPending && $sameBranch && $available > 0)
-        <x-modal name="request-supply" :show="$openRequest" maxWidth="md" focusable>
-            <form method="POST" action="{{ route('supplies.request', $supply) }}" novalidate>
-                @csrf
-
-                <div class="flex items-start gap-4 px-6 pt-6 pb-2">
-                    <x-supply-image :supply="$supply" size="xl" />
-                    <div class="min-w-0">
-                        <h2 class="text-lg font-semibold text-gray-900">Request this item</h2>
-                        <p class="mt-0.5 text-sm font-medium text-gray-700">{{ $supply->name }}</p>
-                        <p class="text-xs text-gray-500">{{ number_format($available) }} {{ $supply->unit }} available</p>
-                        @if($supply->image_url)
-                            <p class="mt-1.5 text-xs text-gray-400">Check the photo — is this the one you need?</p>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="px-6 py-4 space-y-5">
-                    <div class="rounded-lg border border-sky-100 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900 space-y-1">
-                        @if($needsApproval)
-                            <p><span class="font-semibold">How it works:</span> your head (approver) gets this request first. Once approved it becomes a ticket for IT Support.</p>
-                        @else
-                            <p><span class="font-semibold">How it works:</span> your request goes straight to IT Support as a ticket — it needs no approval.</p>
-                        @endif
-                        @if($supply->location !== $user->location)
-                            <p>This item is kept at {{ $supply->branch_name }}; IT will arrange delivery to your branch.</p>
-                        @endif
-                    </div>
-
-                    @if($errors->request->any())
-                        <div class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3" role="alert">
-                            <ul class="text-sm text-red-700 space-y-0.5">
-                                @foreach($errors->request->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-
-                    <div>
-                        <label for="request-qty" class="block text-sm font-medium text-gray-700 mb-1.5">How many do you need?</label>
-                        <input id="request-qty" type="number" name="quantity" value="{{ old('quantity', 1) }}" inputmode="numeric" min="1" max="{{ $available }}" step="1" required
-                               class="block w-32 rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
-                    </div>
-
-                    <div>
-                        <label for="request-purpose" class="block text-sm font-medium text-gray-700 mb-1.5">What is it for?</label>
-                        <input id="request-purpose" type="text" name="purpose" value="{{ old('purpose') }}" maxlength="255" required
-                               placeholder="e.g. Accounting printer — Brother HL-L2370DW"
-                               class="block w-full rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
-                    </div>
-
-                    <div>
-                        <p class="block text-sm font-medium text-gray-700 mb-1.5">How urgent is it?</p>
-                        <div class="grid grid-cols-2 gap-2">
-                            @foreach(['normal' => ['Normal', 'Within the next day or two'], 'urgent' => ['Urgent', "I can't work without it"]] as $value => [$label, $hint])
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="urgency" value="{{ $value }}" class="peer sr-only" @checked(old('urgency', 'normal') === $value)>
-                                    <span class="flex h-full flex-col rounded-lg border border-gray-200 bg-white px-3 py-2.5 transition hover:bg-gray-50
-                                                 peer-checked:border-green-700 peer-checked:bg-green-50 peer-checked:ring-2 peer-checked:ring-green-700/20 peer-focus-visible:ring-2 peer-focus-visible:ring-green-700">
-                                        <span class="text-sm font-medium text-gray-800">{{ $label }}</span>
-                                        <span class="text-[11px] text-gray-500 mt-0.5">{{ $hint }}</span>
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
-                    <button type="button" x-on:click="$dispatch('close')"
-                            class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary">
-                        {{ $needsApproval ? 'Send for approval' : 'Send request' }}
-                    </button>
-                </div>
-            </form>
-        </x-modal>
-    @endif
+    {{-- Request basket: several items, one request (opens straight away from the list's old ?request=1 links) --}}
+    @include('admin.supplies._basket', ['autoAdd' => ($mine && ! $myPending && $sameBranch && $available > 0 && request()->boolean('request')) ? $supply->basketPayload() : null])
 </x-app-layout>

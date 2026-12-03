@@ -16,7 +16,9 @@ use App\Support\Notifier;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Staff ask for supplies. A request first goes to the employee's own approver — the head,
@@ -43,7 +45,8 @@ class SupplyRequestController extends Controller
         }
 
         $query = SupplyRequest::query()
-            ->with(['supply', 'ticket', 'requester:id,name,location', 'issuer:id,name', 'approver:id,name', 'decliner:id,name'])
+            ->leaders()   // a request for several items is ONE entry; its items are shown inside it
+            ->with(['supply', 'batchItems.supply', 'ticket', 'requester:id,name,location', 'issuer:id,name', 'approver:id,name', 'decliner:id,name'])
             ->when($isStaff, fn ($q) => $q->where('user_id', $user->id));
 
         // IT Support only sees requests that already became tickets; staff also see the ones still waiting for approval.
@@ -57,7 +60,7 @@ class SupplyRequestController extends Controller
 
         if ($filter === 'approval') {
             $listing = SupplyRequest::awaitingFor($user)
-                ->with(['supply', 'requester:id,name,location'])
+                ->with(['supply', 'batchItems.supply', 'requester:id,name,location'])
                 ->oldest();
         } else {
             $listing = $query
@@ -186,6 +189,129 @@ class SupplyRequestController extends Controller
             ->with('status', "Request sent to ".($who ?: 'your approver')." for approval. You'll be notified as soon as it is decided — once approved it becomes a ticket for IT Support.");
     }
 
+    /**
+     * Ask for several items in ONE request (e.g. black, cyan, magenta and yellow ink). The employee's
+     * approver decides on the whole set at once and IT Support gets a single ticket for it.
+     * Answers JSON for the request basket on the Supplies page; every problem is reported at once.
+     */
+    public function storeBatch(Request $request)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:10'],
+            'items.*.supply_id' => ['required', 'integer', 'distinct', 'exists:supplies,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'purpose' => ['required', 'string', 'min:3', 'max:255'],
+            'urgency' => ['required', Rule::in(['normal', 'urgent'])],
+        ], [
+            'items.required' => 'Add at least one item to your request.',
+            'items.min' => 'Add at least one item to your request.',
+            'items.max' => 'One request can have up to 10 different items. Send the rest as a second request.',
+            'items.*.supply_id.distinct' => 'Each item can only be in the request once — change its quantity instead.',
+            'items.*.quantity.required' => 'Choose how many of each item you need.',
+            'items.*.quantity.integer' => 'Quantities must be whole numbers.',
+            'items.*.quantity.min' => 'Request at least 1 of each item.',
+            'items.*.quantity.max' => 'That is more than one request can ask for — please ask IT Support directly.',
+            'purpose.required' => 'Tell your head what it is for, e.g. "Accounting printer".',
+            'purpose.min' => 'Please give a little more detail about what it is for.',
+            'urgency.required' => 'Choose how urgent it is.',
+        ]);
+
+        if (blank($user->department?->name) || blank($user->location)) {
+            throw ValidationException::withMessages(['items' => "Your account doesn't have a department and branch set yet. Please ask an administrator to update your profile before requesting supplies."]);
+        }
+
+        $wanted = collect($data['items'])->mapWithKeys(fn ($line) => [(int) $line['supply_id'] => (int) $line['quantity']]);
+        $batchId = $wanted->count() > 1 ? (string) Str::uuid() : null;
+
+        $created = DB::transaction(function () use ($user, $wanted, $data, $batchId) {
+            // Lock the items in a fixed order so two requests can never deadlock or both take the last unit.
+            $supplies = Supply::query()->whereIn('id', $wanted->keys())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $problems = [];
+
+            foreach ($wanted as $supplyId => $quantity) {
+                $supply = $supplies->get($supplyId);
+                $available = $supply->available_quantity;
+
+                if (! $supply->canBeRequestedBy($user)) {
+                    $problems[] = "{$supply->name} is stocked at {$supply->branch_name}. You can request items from your own branch or from the main stock in ".Branch::nameForCode(config('supplies.main_branch')).'.';
+                } elseif ($available <= 0) {
+                    $problems[] = $supply->quantity > 0
+                        ? "{$supply->name}: all {$supply->quantity} {$supply->unit} are already reserved for other requests."
+                        : "{$supply->name} is out of stock right now.";
+                } elseif ($quantity > $available) {
+                    $problems[] = "{$supply->name}: only {$available} {$supply->unit} available to request right now.";
+                } elseif ($supply->requests()->inProgress()->where('user_id', $user->id)->exists()) {
+                    $problems[] = "You already have a request for {$supply->name} in progress. Follow it under My requests.";
+                }
+            }
+
+            if ($problems) {
+                throw ValidationException::withMessages(['items' => $problems]);
+            }
+
+            // No ticket and no reserved stock yet: the employee's approver has to approve it first.
+            return $wanted->map(fn ($quantity, $supplyId) => SupplyRequest::create([
+                'batch_id' => $batchId,
+                'supply_id' => $supplyId,
+                'user_id' => $user->id,
+                'quantity' => $quantity,
+                'purpose' => $data['purpose'],
+                'urgency' => $data['urgency'],
+                'status' => 'for_approval',
+            ]))->values();
+        });
+
+        $leader = $created->first();
+        $summary = $leader->lineSummary();
+
+        // Admins, and heads with no approver of their own, don't need anyone's approval.
+        if (! $user->requiresSupplyApproval()) {
+            try {
+                $ticket = $leader->approveBy($user);
+            } catch (DomainException $e) {
+                SupplyRequest::whereIn('id', $created->pluck('id'))->delete();
+
+                throw ValidationException::withMessages(['items' => $e->getMessage()]);
+            }
+
+            ActivityLog::record(
+                'ticket_created',
+                "Submitted ticket {$ticket->ticket_number}: supply request for {$summary}",
+                ['ticket_id' => $ticket->id]
+            );
+
+            Notifier::ticketCreated($ticket);
+
+            return $this->batchResponse($request, route('tickets.confirmation', $ticket), "Request sent to IT Support as ticket {$ticket->ticket_number}.");
+        }
+
+        ActivityLog::record(
+            'supply_request_submitted',
+            "Requested {$summary} — waiting for approval",
+            ['supply_request_id' => $leader->id]
+        );
+
+        $leader->load(['supply', 'requester']);
+        $approvers = User::approversFor($user);
+        Notifier::send($approvers, new SupplyRequestAwaitingApprovalNotification($leader));
+
+        $who = $approvers->pluck('name')->take(2)->implode(' or ');
+        $message = ($created->count() === 1 ? 'Request' : "Request for {$created->count()} items").' sent to '.($who ?: 'your approver')." for approval. You'll be notified as soon as it is decided — once approved it becomes a ticket for IT Support.";
+
+        return $this->batchResponse($request, route('supplies.requests', ['show' => 'open']), $message);
+    }
+
+    private function batchResponse(Request $request, string $url, string $message)
+    {
+        session()->flash('status', $message);
+
+        return $request->expectsJson()
+            ? response()->json(['redirect' => $url, 'message' => $message])
+            : redirect($url);
+    }
+
     public function approve(Request $request, SupplyRequest $supplyRequest)
     {
         $head = $request->user();
@@ -201,7 +327,7 @@ class SupplyRequestController extends Controller
 
         ActivityLog::record(
             'ticket_created',
-            "Approved supply request: {$supplyRequest->quantity} × {$supplyRequest->supply->name} for {$supplyRequest->requester?->name} (ticket {$ticket->ticket_number})",
+            "Approved supply request: {$supplyRequest->lineSummary()} for {$supplyRequest->requester?->name} (ticket {$ticket->ticket_number})",
             ['ticket_id' => $ticket->id, 'supply_id' => $supplyRequest->supply_id]
         );
 
@@ -233,7 +359,7 @@ class SupplyRequestController extends Controller
 
         ActivityLog::record(
             'supply_request_declined',
-            "Declined supply request: {$supplyRequest->quantity} × {$supplyRequest->supply->name} for {$supplyRequest->requester?->name} — {$supplyRequest->decline_reason}",
+            "Declined supply request: {$supplyRequest->lineSummary()} for {$supplyRequest->requester?->name} — {$supplyRequest->decline_reason}",
             ['supply_id' => $supplyRequest->supply_id, 'supply_request_id' => $supplyRequest->id]
         );
 

@@ -64,9 +64,13 @@ class SupplyController extends Controller
             $openRequests += SupplyRequest::awaitingFor($user)->count();
         }
 
+        // Items this person already has a request in progress for (the list shows "Requested" instead of an Add button).
+        $requestedIds = SupplyRequest::query()->inProgress()->where('user_id', $user->id)
+            ->pluck('supply_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+
         $this->rememberList($request, 'supplies');
 
-        return view('admin.supplies.index', compact('supplies', 'summary', 'hasFilters', 'branches', 'openRequests', 'location', 'locationIsDefault'));
+        return view('admin.supplies.index', compact('supplies', 'summary', 'hasFilters', 'branches', 'openRequests', 'location', 'locationIsDefault', 'requestedIds'));
     }
 
     public function show(Supply $supply)

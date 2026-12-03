@@ -6,7 +6,7 @@
     $bannerUser = auth()->user();
     $bannerCount = $bannerUser->supplyApprovalsWaiting();
     $bannerItems = $bannerCount > 0
-        ? \App\Models\SupplyRequest::awaitingFor($bannerUser)->with(['supply', 'requester:id,name,location'])->oldest()->limit(3)->get()
+        ? \App\Models\SupplyRequest::awaitingFor($bannerUser)->with(['supply', 'batchItems.supply', 'requester:id,name,location'])->oldest()->limit(3)->get()
         : collect();
 @endphp
 
@@ -25,7 +25,7 @@
                         @foreach($bannerItems as $item)
                             <li class="text-xs text-amber-900/80 truncate">
                                 <a href="{{ route('supplies.requests', ['show' => 'approval', 'focus' => $item->id]) }}" class="hover:underline">
-                                    <span class="font-medium">{{ number_format($item->quantity) }} {{ $item->supply->unit }} × {{ $item->supply->name }}</span>
+                                    <span class="font-medium">{{ $item->lineSummary(2) }}</span>
                                     · {{ $item->requester?->name ?? 'a removed user' }}
                                     · waiting {{ $item->created_at->diffForHumans(null, true) }}
                                 </a>
