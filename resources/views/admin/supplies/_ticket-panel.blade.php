@@ -67,7 +67,7 @@
                     IT Support will prepare these items. Your stock is updated once they mark the ticket Resolved.
                 @endif
             @elseif($overall === 'issued')
-                ✓ All items issued@if($supplyRequest->issued_at) on {{ $supplyRequest->issued_at->format('M j, Y g:i A') }}@endif @if($supplyRequest->issuer) by {{ $supplyRequest->issuer->name }}@endif — stock has been updated.
+                ✓ All items issued @if($supplyRequest->issued_at) on {{ $supplyRequest->issued_at->format('M j, Y g:i A') }}@endif @if($supplyRequest->issuer) by {{ $supplyRequest->issuer->name }}@endif — stock has been updated.
             @elseif($overall === 'short')
                 Some items could not be deducted. Record them with Stock Out once handed over.
             @else
