@@ -31,7 +31,8 @@
 .sp-kpi__bar i { display: block; height: 100%; border-radius: 9999px; background: var(--accent); }
 
 /* ---- categories: one scrolling row of chips ---- */
-.sp-cats { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.sp-cats { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0; }
+@media (max-width: 640px) { .sp-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; } .sp-cats::-webkit-scrollbar { display: none; } }
 .sp-cat { position: relative; display: inline-flex; align-items: center; flex: none; gap: 8px; padding: 5px 14px 5px 6px; border: 1px solid #e5e7eb; border-radius: 9999px; background: #fff; color: #374151; font-size: .8125rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background .12s, border-color .12s; }
 .sp-cat:hover { background: #f6fbf8; border-color: #bfe3cc; }
 .sp-cat__ico { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 9999px; background: #dff2e6; color: #1a6b3c; }

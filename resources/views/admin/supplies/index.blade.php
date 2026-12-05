@@ -66,6 +66,8 @@
         .sp-tb__toggle svg { width: 17px; height: 17px; }
         .sp-tb__toggle b { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; background: #1a6b3c; color: #fff; font-size: 11px; font-weight: 700; }
         .sp-tb__toggle.is-open { border-color: #1a6b3c; background: #f0f9f3; color: #14532d; }
+        .sp-tb__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef0f2; }
+        html.dark .sp-tb__chips { border-color: #222c37; }
         .sp-tb__hint { display: none; margin: 8px 2px 0; font-size: 11.5px; color: #6b7280; }
         .sp-tb:focus-within .sp-tb__hint { display: block; }
         @media (max-width: 719px) {
@@ -257,15 +259,8 @@
             <p class="sp-tb__hint">Tip: type any mix of name, brand, model or item code (SUP-0042). Every word must match, so more words means a narrower result.</p>
 
             <div id="supply-chips" data-live-list style="margin-top:0">
-                @if($locationIsDefault)
-                    <p class="pt-3 text-xs text-gray-500" style="margin-top:.75rem">
-                        Showing items kept in <span class="font-semibold text-gray-700">{{ $branches[$location] ?? $location }}</span>
-                        @if($location === (string) auth()->user()->location) — your branch @else — the main stock you can request from @endif.
-                        <a href="{{ $allBranchesUrl }}" class="font-medium text-green-700 hover:underline">Show all branches</a>
-                    </p>
-                @endif
                 @if($hasFilters)
-                    <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100" style="margin-top:1rem">
+                    <div class="sp-tb__chips">
                         <span class="text-xs text-gray-500 mr-1">
                             <span class="font-semibold text-gray-700">{{ number_format($supplies->total()) }}</span> matching item{{ $supplies->total() === 1 ? '' : 's' }}
                         </span>
@@ -471,7 +466,9 @@
                 @endif
             </div>
 
-            <div class="bg-white border border-gray-200 rounded-xl px-4 py-3.5">{{ $supplies->links() }}</div>
+            @if($supplies->hasPages())
+                <div class="sp-card px-4 py-3">{{ $supplies->links() }}</div>
+            @endif
         </div>
     </div>
 
