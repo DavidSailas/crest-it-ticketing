@@ -99,7 +99,7 @@
                                                 {{ $u->branch_name ?? '—' }}<br><span class="text-xs text-gray-400">{{ $u->department?->name ?? 'No department' }}</span>
                                             </td>
                                             <td class="px-3 py-3 align-top">
-                                                <input type="email" name="emails[{{ $u->id }}]" value="{{ $value }}" placeholder="name@company.com" autocomplete="off"
+                                                <input type="text" inputmode="email" name="emails[{{ $u->id }}]" value="{{ $value }}" placeholder="name@company.com" autocomplete="off"
                                                        oninput="this.closest('tr').querySelector('input[type=checkbox]').checked = true"
                                                        class="block w-full rounded-lg border-gray-300 text-sm focus:border-green-700 focus:ring-green-700">
                                                 @if($suggest)

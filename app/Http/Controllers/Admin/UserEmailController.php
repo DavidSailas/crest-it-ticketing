@@ -72,11 +72,18 @@ class UserEmailController extends Controller
         $saved = 0;
         $confirmed = 0;
         $cleared = 0;
+        $converted = 0;
         $problems = [];
         $seen = [];
 
         foreach (User::query()->whereIn('id', $selected)->get() as $user) {
-            $email = mb_strtolower(trim((string) ($emails[$user->id] ?? '')));
+            $typed = mb_strtolower(trim((string) ($emails[$user->id] ?? '')));
+
+            // Email addresses are plain letters: ñ, é, ü ... are turned into n, e, u so "dzdueñas@..." just works.
+            $email = \Illuminate\Support\Str::ascii($typed);
+            if ($email !== $typed) {
+                $converted++;
+            }
 
             if ($email === '') {
                 if (filled($user->email)) {
@@ -131,6 +138,7 @@ class UserEmailController extends Controller
             $saved ? "{$saved} email ".($saved === 1 ? 'address' : 'addresses').' saved — ready to receive ticket updates.' : null,
             $confirmed ? "{$confirmed} confirmed for the person." : null,
             $cleared ? "{$cleared} removed." : null,
+            ($converted && ($saved || $confirmed)) ? 'Accents such as ñ were changed to plain letters (ñ → n) because email addresses cannot contain them.' : null,
         ])->filter()->implode(' ');
 
         return back()

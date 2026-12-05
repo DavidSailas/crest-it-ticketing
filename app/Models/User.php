@@ -90,7 +90,8 @@ class User extends Authenticatable
     /** A guess for the Email addresses admin page: username@company-domain. Never used automatically. */
     public function suggestedEmail(): ?string
     {
-        $local = strtolower(trim((string) $this->username));
+        // ñ, é, ü ... become n, e, u: email addresses are plain letters.
+        $local = strtolower(\Illuminate\Support\Str::ascii(trim((string) $this->username)));
         $domain = config('company.email_domain');
 
         return ($local !== '' && filled($domain) && preg_match('/^[a-z0-9._-]+$/', $local))
