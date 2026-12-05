@@ -154,6 +154,9 @@
             </div>
         </div>
 
+        {{-- Lets this list refresh itself when a ticket is created, updated or closed (see public/js/live-list.js). --}}
+        <div id="live-pulse" data-url="{{ route('live.tickets') }}" hidden></div>
+
         <div id="tickets-results" data-live-list data-live-scroll>
         {{-- A lean column set, horizontal-only dividers, and a fixed layout —
              this reads as one clean sheet instead of a boxed grid, and never

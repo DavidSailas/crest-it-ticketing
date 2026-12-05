@@ -149,6 +149,8 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
     Route::get('/tickets/{ticket}/confirmation', [TicketController::class, 'confirmation'])->name('tickets.confirmation');
     Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
     Route::get('/tickets/{ticket}/live', [TicketController::class, 'live'])->name('tickets.live');
+    // Cheap "anything new?" check that lets the ticket lists refresh themselves.
+    Route::get('/live/tickets', [\App\Http\Controllers\LivePulseController::class, 'tickets'])->name('live.tickets');
     Route::post('/tickets/{ticket}/approve', [TicketController::class, 'approve'])->name('tickets.approve');
     Route::post('/tickets/{ticket}/comment', [TicketController::class, 'comment'])->name('tickets.comment');
     // Cancel an unaccepted ticket — the requester, IT Support or Admin (checked in the controller).

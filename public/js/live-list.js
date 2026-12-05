@@ -274,11 +274,115 @@
         }
     }, true);
 
+    /* ---------- Auto-refresh (new / updated / closed tickets appear by themselves) ---------- */
+
+    var PULSE_MS = 8000;
+    var PULSE_MAX_MS = 60000;
+    var pulse = { el: null, sig: '', delay: PULSE_MS, timer: null, busy: false, stopped: false };
+
+    function toast(text) {
+        var t = document.getElementById('live-toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'live-toast';
+            t.setAttribute('role', 'status');
+            t.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:60;padding:8px 14px;border-radius:999px;' +
+                'background:#14532d;color:#fff;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2);' +
+                'opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none';
+            document.body.appendChild(t);
+        }
+        t.textContent = text;
+        t.style.opacity = '1';
+        t.style.transform = 'none';
+        clearTimeout(t._h);
+        t._h = setTimeout(function () { t.style.opacity = '0'; t.style.transform = 'translateY(6px)'; }, 2600);
+    }
+
+    // Don't swap the list under someone's cursor: an open row menu, a focused control, or a running filter load.
+    function userIsBusy() {
+        if (document.querySelector('.live-busy')) return true;
+        var a = document.activeElement;
+        if (a && a !== document.body && regions().some(function (r) { return r.contains(a); })) return true;
+        return regions().some(function (r) { return r.querySelector('[aria-expanded="true"]'); });
+    }
+
+    function silentRefresh() {
+        var url = new URL(location.href);
+        return fetch(url.pathname + url.search, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+        }).then(function (res) {
+            if (!res.ok || new URL(res.url).pathname !== url.pathname) return null;
+            return res.text();
+        }).then(function (html) {
+            if (!html) return false;
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var changed = false;
+            regions().forEach(function (el) {
+                var fresh = doc.getElementById(el.id);
+                if (fresh && el.innerHTML !== fresh.innerHTML) {
+                    el.innerHTML = fresh.innerHTML;
+                    changed = true;
+                }
+            });
+            return changed;
+        });
+    }
+
+    function pulseSchedule(ms) {
+        clearTimeout(pulse.timer);
+        if (pulse.stopped) return;
+        pulse.timer = setTimeout(function () { if (!document.hidden) pulseCheck(); }, ms + Math.random() * 1000);
+    }
+
+    function pulseCheck() {
+        if (pulse.busy || pulse.stopped) return;
+        pulse.busy = true;
+
+        fetch(pulse.el.getAttribute('data-url') + '?sig=' + encodeURIComponent(pulse.sig), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+        }).then(function (res) {
+            if (res.status === 401 || res.status === 419) { pulse.stopped = true; return null; }   // signed out
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }).then(function (data) {
+            pulse.delay = PULSE_MS;
+            if (!data) return;
+            if (!data.changed) { pulse.sig = data.sig; return; }
+            if (userIsBusy()) return;                 // keep the old sig: we try again on the next check
+            pulse.sig = data.sig;
+            return silentRefresh().then(function (changed) { if (changed) toast('List updated'); });
+        }).catch(function () {
+            pulse.delay = Math.min(pulse.delay * 2, PULSE_MAX_MS);   // offline or server hiccup: slow down
+        }).then(function () {
+            pulse.busy = false;
+            pulseSchedule(pulse.delay);
+        });
+    }
+
+    function pulseWake() {
+        if (pulse.stopped || document.hidden) return;
+        clearTimeout(pulse.timer);
+        pulseCheck();
+    }
+
+    function initPulse() {
+        pulse.el = document.getElementById('live-pulse');
+        if (!pulse.el || !pulse.el.getAttribute('data-url') || !regions().length) return;
+        document.addEventListener('visibilitychange', pulseWake);
+        window.addEventListener('online', pulseWake);
+        pulseCheck();   // first call only records the baseline signature
+    }
+
     /* ---------- Init ---------- */
 
     function init() {
         forms().forEach(refreshFormState);
         restoreScroll();
+        initPulse();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
