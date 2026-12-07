@@ -1,0 +1,76 @@
+/* Profile > Recent Activity feed. Static file: no build step needed. */
+.al { --al-text:#1f2937; --al-sub:#6b7280; --al-line:#eef0f3; --al-day:#6b7280; }
+html.dark .al { --al-text:#e5e9ef; --al-sub:#8d9aab; --al-line:#252d38; --al-day:#8d9aab; }
+
+/* Filter chips */
+.al-filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+.al-chip-btn { padding:5px 12px; border-radius:999px; font-size:12px; font-weight:600; color:#4b5563; background:#f3f4f6; border:1px solid transparent; text-decoration:none; transition:background .15s,color .15s; }
+.al-chip-btn:hover { background:#e5e7eb; }
+.al-chip-btn.is-active { background:#e8f3ec; color:#1a6b3c; border-color:#bfe0cb; }
+html.dark .al-chip-btn { background:#1d2530; color:#a9b4c2; }
+html.dark .al-chip-btn:hover { background:#27313f; }
+html.dark .al-chip-btn.is-active { background:#14351f; color:#6ee7a0; border-color:#1f5a35; }
+
+/* Day headings */
+.al-day { margin:18px 0 4px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--al-day); }
+
+/* Rows */
+.al-list { list-style:none; margin:0; padding:0; }
+.al-item { display:flex; align-items:flex-start; gap:12px; padding:11px 8px; margin:0 -8px; border-bottom:1px solid var(--al-line); border-radius:10px; transition:background .12s; }
+.al-item:last-child { border-bottom:0; }
+.al-item:hover { background:rgba(120,130,150,.07); }
+.al-icon { flex:none; width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+.al-icon svg { width:17px; height:17px; }
+.al-body { flex:1; min-width:0; }
+.al-text { margin:0; font-size:14px; line-height:1.45; color:var(--al-text); overflow-wrap:anywhere; }
+.al-meta { margin:2px 0 0; font-size:12px; color:var(--al-sub); }
+.al-dot { margin:0 4px; opacity:.6; }
+.al-ip { font-variant-numeric:tabular-nums; opacity:.85; }
+.al-time { flex:none; font-size:12px; font-weight:500; color:var(--al-sub); padding-top:2px; font-variant-numeric:tabular-nums; }
+
+/* Icon tones */
+.al-tone-green  { background:#e6f6ec; color:#16803c; }
+.al-tone-blue   { background:#e8f0fe; color:#2563eb; }
+.al-tone-purple { background:#f1eafe; color:#7c3aed; }
+.al-tone-amber  { background:#fef3dc; color:#b45309; }
+.al-tone-red    { background:#fdecec; color:#dc2626; }
+.al-tone-slate  { background:#eef0f3; color:#5b6573; }
+html.dark .al-tone-green  { background:#12301f; color:#4ade80; }
+html.dark .al-tone-blue   { background:#16233f; color:#7aa7ff; }
+html.dark .al-tone-purple { background:#261a3d; color:#b794f6; }
+html.dark .al-tone-amber  { background:#35260f; color:#fbbf24; }
+html.dark .al-tone-red    { background:#3a1717; color:#f87171; }
+html.dark .al-tone-slate  { background:#222a35; color:#9aa8b8; }
+
+/* Ticket numbers and status chips inside the text */
+.al-ref { display:inline-block; padding:0 6px; border-radius:6px; background:#eef2ff; color:#3949ab; font-weight:600; font-size:12.5px; text-decoration:none; }
+a.al-ref:hover { background:#dfe6ff; text-decoration:underline; }
+html.dark .al-ref { background:#1c2540; color:#9db4ff; }
+html.dark a.al-ref:hover { background:#25305a; }
+.al-chip { display:inline-block; padding:0 8px; border-radius:999px; font-size:12px; font-weight:600; background:#f1f3f5; color:#4b5563; }
+.al-chip--open { background:#e8f0fe; color:#2563eb; }
+.al-chip--in_progress { background:#e6f6ec; color:#16803c; }
+.al-chip--pending, .al-chip--pending_backend, .al-chip--pending_vendor { background:#fef3dc; color:#b45309; }
+.al-chip--resolved { background:#e0f5f3; color:#0f766e; }
+.al-chip--closed { background:#eef0f3; color:#5b6573; }
+.al-chip--cancelled { background:#fdecec; color:#dc2626; }
+html.dark .al-chip { background:#222a35; color:#c0cad6; }
+html.dark .al-chip--open { background:#16233f; color:#7aa7ff; }
+html.dark .al-chip--in_progress { background:#12301f; color:#4ade80; }
+html.dark .al-chip--pending, html.dark .al-chip--pending_backend, html.dark .al-chip--pending_vendor { background:#35260f; color:#fbbf24; }
+html.dark .al-chip--resolved { background:#0f2f2c; color:#5eead4; }
+html.dark .al-chip--closed { background:#222a35; color:#9aa8b8; }
+html.dark .al-chip--cancelled { background:#3a1717; color:#f87171; }
+
+/* Empty state */
+.al-empty { text-align:center; padding:36px 12px; color:var(--al-sub); }
+.al-empty svg { width:34px; height:34px; margin:0 auto 8px; opacity:.6; }
+.al-empty-title { margin:0; font-size:14px; font-weight:600; color:var(--al-text); }
+.al-empty-sub { margin:2px 0 0; font-size:13px; }
+
+.al-pager { margin-top:14px; }
+
+@media (max-width:520px) {
+    .al-time { display:none; }
+    .al-icon { width:30px; height:30px; border-radius:9px; }
+}

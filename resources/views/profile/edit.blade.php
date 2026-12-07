@@ -95,6 +95,7 @@
 
 
         <div class="bg-white shadow-sm rounded-xl border border-gray-100 p-6 sm:p-8">
+            <link rel="stylesheet" href="{{ asset('css/activity-feed.css') }}?v={{ @filemtime(public_path('css/activity-feed.css')) }}">
             <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Recent Activity</p>
 
             <div id="activity-log-panel" class="transition-opacity duration-150">
@@ -165,7 +166,7 @@
             panel.addEventListener('click', function (e) {
                 const link = e.target.closest('a');
                 if (!link || !panel.contains(link)) return;
-                if (!link.closest('nav[role="navigation"]')) return;
+                if (!link.closest('nav[role="navigation"]') && !link.hasAttribute('data-activity-link')) return;
 
                 e.preventDefault();
                 loadPage(link.href);

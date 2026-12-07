@@ -14,52 +14,66 @@
         $isIt = $viewer->isItSupport() || $viewer->isAdmin();
         $states = $requestRows->map->display_status;
         $overall = $states->contains('short') ? 'short' : ($states->every(fn ($s) => $s === 'issued') ? 'issued' : ($states->every(fn ($s) => $s === 'cancelled') ? 'cancelled' : 'pending'));
-        $tone = [
-            'pending' => ['border-sky-200', 'bg-sky-50/60', 'text-sky-900'],
-            'issued' => ['border-emerald-200', 'bg-emerald-50/60', 'text-emerald-900'],
-            'short' => ['border-orange-200', 'bg-orange-50/70', 'text-orange-900'],
-            'cancelled' => ['border-gray-200', 'bg-gray-50', 'text-gray-700'],
+        $total = $requestRows->count();
+        $issuedCount = $states->filter(fn ($s) => $s === 'issued')->count();
+        $headline = [
+            'pending' => 'Waiting for IT Support',
+            'issued' => 'All items issued',
+            'short' => 'Needs attention',
+            'cancelled' => 'Cancelled',
         ][$overall];
-        $chip = [
-            'pending' => 'bg-sky-100 text-sky-700',
-            'issued' => 'bg-emerald-100 text-emerald-700',
-            'short' => 'bg-orange-100 text-orange-700',
-            'cancelled' => 'bg-gray-100 text-gray-500',
-        ];
     @endphp
-    <div class="rounded-xl border {{ $tone[0] }} {{ $tone[1] }} px-4 sm:px-6 py-4 text-sm">
-        <p class="font-semibold {{ $tone[2] }}">Supply request · {{ $requestRows->count() }} items</p>
-        <p class="text-xs text-gray-500 mt-0.5">Needed for: {{ $supplyRequest->purpose }}</p>
-        @if($supplyRequest->approver)
-            <p class="text-xs text-gray-500 mt-0.5">Approved by {{ $supplyRequest->approver->name }}@if($supplyRequest->approved_at) on {{ $supplyRequest->approved_at->format('M j, Y g:i A') }}@endif</p>
-        @endif
+    <link rel="stylesheet" href="{{ asset('css/supply-ticket-panel.css') }}?v={{ @filemtime(public_path('css/supply-ticket-panel.css')) }}">
 
-        <ul class="mt-3 divide-y divide-black/5 rounded-lg border border-black/5 bg-white/70">
+    <section class="stp stp--{{ $overall }}" aria-label="Supply request">
+        <header class="stp-head">
+            <span class="stp-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+            </span>
+            <div class="stp-headtext">
+                <h3 class="stp-title">Supply request <span class="stp-count">{{ $total }} items</span></h3>
+                <p class="stp-meta">Needed for <strong>{{ $supplyRequest->purpose }}</strong></p>
+                @if($supplyRequest->approver)
+                    <p class="stp-meta">Approved by <strong>{{ $supplyRequest->approver->name }}</strong>@if($supplyRequest->approved_at) · {{ $supplyRequest->approved_at->format('M j, Y g:i A') }}@endif</p>
+                @endif
+            </div>
+            <div class="stp-state">
+                <span class="stp-state__label">{{ $headline }}</span>
+                <span class="stp-state__count">{{ $issuedCount }} of {{ $total }} issued</span>
+            </div>
+        </header>
+
+        <div class="stp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $issuedCount }}">
+            <span style="width: {{ $total ? round($issuedCount / $total * 100) : 0 }}%"></span>
+        </div>
+
+        <ul class="stp-list">
             @foreach($requestRows as $row)
                 @continue(! $row->supply)
                 @php $rowState = $row->display_status; @endphp
-                <li class="flex items-center gap-3 px-3 py-2.5">
+                <li class="stp-row">
                     <x-supply-image :supply="$row->supply" size="sm" />
-                    <div class="min-w-0 flex-1">
-                        <a href="{{ route('supplies.show', $row->supply) }}" class="block truncate font-medium text-gray-800 hover:text-green-800">{{ $row->supply->name }}</a>
-                        <p class="text-xs text-gray-500">
-                            {{ number_format($row->quantity) }} {{ $row->supply->unit }}
+                    <div class="stp-row__body">
+                        <a href="{{ route('supplies.show', $row->supply) }}" class="stp-row__name">{{ $row->supply->name }}</a>
+                        <p class="stp-row__sub">
+                            <span class="stp-code">{{ $row->supply->code }}</span>
+                            <span>{{ number_format($row->quantity) }} {{ $row->supply->unit }}</span>
                             @if($rowState === 'pending' && $isIt)
-                                · {{ number_format($row->supply->quantity) }} on hand
+                                <span>{{ number_format($row->supply->quantity) }} on hand</span>
                                 @if($row->supply->quantity < $row->quantity)
-                                    <span class="font-semibold text-orange-700">· not enough, restock first</span>
+                                    <span class="stp-warn">Not enough, restock first</span>
                                 @endif
                             @elseif($rowState === 'short')
-                                · {{ $row->note ?: 'not enough stock' }}
+                                <span class="stp-warn">{{ $row->note ?: 'Not enough stock' }}</span>
                             @endif
                         </p>
                     </div>
-                    <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium {{ $chip[$rowState] ?? $chip['pending'] }}">{{ $row->status_label }}</span>
+                    <span class="stp-pill stp-pill--{{ $rowState }}">{{ $row->status_label }}</span>
                 </li>
             @endforeach
         </ul>
 
-        <p class="mt-3 text-xs {{ $tone[2] }}">
+        <p class="stp-foot">
             @if($overall === 'pending')
                 @if($isIt)
                     The stock of <strong>every item is taken out automatically when you mark this ticket Resolved</strong>.
@@ -67,14 +81,14 @@
                     IT Support will prepare these items. Your stock is updated once they mark the ticket Resolved.
                 @endif
             @elseif($overall === 'issued')
-                ✓ All items issued @if($supplyRequest->issued_at) on {{ $supplyRequest->issued_at->format('M j, Y g:i A') }}@endif @if($supplyRequest->issuer) by {{ $supplyRequest->issuer->name }}@endif — stock has been updated.
+                All items issued @if($supplyRequest->issued_at) on {{ $supplyRequest->issued_at->format('M j, Y g:i A') }}@endif @if($supplyRequest->issuer) by {{ $supplyRequest->issuer->name }}@endif. Stock has been updated.
             @elseif($overall === 'short')
                 Some items could not be deducted. Record them with Stock Out once handed over.
             @else
-                Cancelled with the ticket — nothing was deducted and the reserved stock is free again.
+                Cancelled with the ticket. Nothing was deducted and the reserved stock is free again.
             @endif
         </p>
-    </div>
+    </section>
 @elseif($supplyRequest && $supplyRequest->supply)
     @php
         $viewer = auth()->user();

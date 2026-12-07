@@ -22,7 +22,20 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        // Filter chips above the feed: ?type=tickets|signins|meetings|account (default: everything).
+        $type = in_array($request->query('type'), ['tickets', 'signins', 'meetings', 'account'], true)
+            ? $request->query('type')
+            : 'all';
+
         $activityLogs = ActivityLog::forUser($user->id)
+            ->when($type === 'tickets', fn ($q) => $q->where('action', 'like', 'ticket%'))
+            ->when($type === 'signins', fn ($q) => $q->where(fn ($w) => $w->where('action', 'like', 'login%')->orWhere('action', 'like', 'logout%')))
+            ->when($type === 'meetings', fn ($q) => $q->where('action', 'like', 'meeting%'))
+            ->when($type === 'account', fn ($q) => $q
+                ->where('action', 'not like', 'ticket%')
+                ->where('action', 'not like', 'login%')
+                ->where('action', 'not like', 'logout%')
+                ->where('action', 'not like', 'meeting%'))
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -30,6 +43,7 @@ class ProfileController extends Controller
         return view('profile.edit', [
             'user' => $user,
             'activityLogs' => $activityLogs,
+            'activityType' => $type,
         ]);
     }
 
