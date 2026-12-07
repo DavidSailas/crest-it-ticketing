@@ -44,6 +44,8 @@ class User extends Authenticatable
             'email_preferences' => 'array',
             'suspended_at' => 'datetime',
             'resigned_at' => 'date',
+            'terminated_at' => 'date',
+            'archived_at' => 'datetime',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -345,16 +347,40 @@ class User extends Authenticatable
         return $this->resigned_at !== null;
     }
 
-    /** "active", "suspended" or "resigned": the one word the admin screens show for this account. */
+    /** Employment ended by the company. Account kept and locked, like resigned. `terminated_at` is the date. */
+    public function isTerminated(): bool
+    {
+        return $this->terminated_at !== null;
+    }
+
+    /** "Deleted" from the admin screens: hidden and locked, but nothing is erased and it can be restored. */
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    /** Resigned, terminated or archived: locked until an admin restores the account. */
+    public function isOffboarded(): bool
+    {
+        return $this->isResigned() || $this->isTerminated() || $this->isArchived();
+    }
+
+    /** "active", "suspended", "resigned", "terminated" or "archived": the one word the admin screens show. */
     public function accountStatus(): string
     {
-        return $this->isResigned() ? 'resigned' : ($this->isSuspended() ? 'suspended' : 'active');
+        return match (true) {
+            $this->isArchived() => 'archived',
+            $this->isTerminated() => 'terminated',
+            $this->isResigned() => 'resigned',
+            $this->isSuspended() => 'suspended',
+            default => 'active',
+        };
     }
 
     /** The message shown when this account tries to sign in. */
     public function lockedMessage(): string
     {
-        return $this->isResigned()
+        return $this->isOffboarded()
             ? 'This account is no longer active. Contact an administrator if you think this is a mistake.'
             : 'This account has been suspended. Contact an administrator for help.';
     }

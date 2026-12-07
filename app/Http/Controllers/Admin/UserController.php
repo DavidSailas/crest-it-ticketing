@@ -74,11 +74,20 @@ class UserController extends Controller
         if ($status === 'active') {
             $query->whereNull('suspended_at');
         } elseif ($status === 'suspended') {
-            $query->whereNotNull('suspended_at')->whereNull('resigned_at');
+            $query->whereNotNull('suspended_at')->whereNull('resigned_at')->whereNull('terminated_at')->whereNull('archived_at');
         } elseif ($status === 'resigned') {
-            $query->whereNotNull('resigned_at');
+            $query->whereNotNull('resigned_at')->whereNull('terminated_at')->whereNull('archived_at');
+        } elseif ($status === 'terminated') {
+            $query->whereNotNull('terminated_at')->whereNull('archived_at');
+        } elseif ($status === 'archived') {
+            $query->whereNotNull('archived_at');
         } else {
             $status = '';
+        }
+
+        // "Deleted" (archived) accounts stay out of the normal list; pick Archived in the status filter to see them.
+        if ($status !== 'archived') {
+            $query->whereNull('archived_at');
         }
 
         $filters = array_filter([
@@ -87,8 +96,8 @@ class UserController extends Controller
             'status' => $status,
         ]);
 
-        // People who have left sort to the end, so the working list stays clean without hiding anyone.
-        $users = $query->with(['department', 'position'])->orderByRaw('resigned_at IS NOT NULL')->latest()->paginate(10)->withQueryString();
+        // People who have left (resigned or terminated) sort to the end, so the working list stays clean without hiding anyone.
+        $users = $query->with(['department', 'position'])->orderByRaw('(resigned_at IS NOT NULL OR terminated_at IS NOT NULL)')->latest()->paginate(10)->withQueryString();
 
         $this->rememberList($request, 'users');
 
@@ -396,20 +405,32 @@ class UserController extends Controller
         return $stillInThatTab ? $remembered : $fallback;
     }
 
+    /**
+     * "Delete" archives the account instead of erasing it: it is hidden from the normal list and locked,
+     * while tickets, comments, meetings and history stay exactly as they were. Restore brings it back.
+     */
     public function destroy(Request $request, User $user)
     {
         if ($user->id === auth()->id()) {
             return back()->with('error', "You can't delete your own account while logged in.");
         }
 
-        if ($user->isAdmin() && User::where('role', 'admin')->count() <= 1) {
-            return back()->with('error', "{$user->name} is the only remaining admin — add another admin before deleting this account.");
+        if ($user->isArchived()) {
+            return back()->with('error', "{$user->name} is already archived.");
         }
 
-        $name = $user->name;
-        $user->delete();
+        if ($user->isAdmin() && User::where('role', 'admin')->whereNull('suspended_at')->count() <= 1) {
+            return back()->with('error', "{$user->name} is the only active admin — add another admin before deleting this account.");
+        }
 
-        return back()->with('status', "Deleted {$name}.");
+        $user->forceFill([
+            'archived_at' => now(),
+            'suspended_at' => $user->suspended_at ?? now(),
+        ])->save();
+
+        \App\Models\ActivityLog::record('user_archived', "Deleted (archived) {$user->name}", ['user_id' => $user->id]);
+
+        return back()->with('status', "Deleted {$user->name}. The account is archived: hidden and locked, with all history kept. Find it under Status → Archived to restore it.");
     }
 
     /**
@@ -500,16 +521,96 @@ class UserController extends Controller
     }
 
     /**
+     * Terminate: the company ended this person's employment. Same effect as "Resigned" (account locked,
+     * removed from assignment/announcement/email lists, history kept), but recorded as a termination
+     * with an optional reason. Reversible with "Restore".
+     */
+    public function terminate(Request $request, User $user)
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', "You can't terminate your own account while logged in.");
+        }
+
+        if ($user->isTerminated()) {
+            return back()->with('error', "{$user->name} is already marked as terminated.");
+        }
+
+        if ($user->isAdmin() && User::where('role', 'admin')->whereNull('suspended_at')->count() <= 1) {
+            return back()->with('error', "{$user->name} is the only active admin — add another admin before terminating this account.");
+        }
+
+        $data = $request->validate([
+            'last_day' => ['nullable', 'date', 'before_or_equal:today'],
+            'reason' => ['nullable', 'string', 'max:255'],
+            'release_tickets' => ['nullable', 'boolean'],
+        ], [
+            'last_day.date' => 'Please enter a valid termination date.',
+            'last_day.before_or_equal' => 'The termination date cannot be in the future.',
+        ]);
+
+        $day = filled($data['last_day'] ?? null) ? \Illuminate\Support\Carbon::parse($data['last_day']) : today();
+        $released = 0;
+
+        DB::transaction(function () use ($user, $day, $data, $request, &$released) {
+            $user->forceFill([
+                'terminated_at' => $day->toDateString(),
+                'termination_reason' => filled($data['reason'] ?? null) ? trim($data['reason']) : null,
+                'suspended_at' => $user->suspended_at ?? now(),
+            ])->save();
+
+            if ($request->boolean('release_tickets')) {
+                Ticket::where('assigned_to', $user->id)
+                    ->whereNotIn('status', ['resolved', 'closed', 'cancelled'])
+                    ->get()
+                    ->each(function (Ticket $ticket) use (&$released) {
+                        $ticket->update(array_merge(
+                            ['assigned_to' => null, 'status' => 'open'],
+                            $ticket->clockUpdates($ticket->status, 'open')
+                        ));
+                        $released++;
+                    });
+            }
+        });
+
+        \App\Models\ActivityLog::record(
+            'user_terminated',
+            "Terminated {$user->name} (effective {$day->format('M j, Y')})".($released ? "; returned {$released} ticket".($released === 1 ? '' : 's').' to the IT queue' : ''),
+            ['user_id' => $user->id]
+        );
+
+        $message = "Terminated {$user->name}. Their account is locked and all their history is kept.";
+        if ($released) {
+            $message .= " {$released} open ticket".($released === 1 ? ' was' : 's were').' returned to the IT queue.';
+        }
+
+        return back()->with('status', $message);
+    }
+
+    /**
      * Reactivate a suspended account, or restore someone who was marked as resigned (for example
      * when they are re-hired).
      */
     public function activate(Request $request, User $user)
     {
-        $wasResigned = $user->isResigned();
+        // Restoring an archived account only lifts the archive. If the person had also resigned or been
+        // terminated, they stay locked in that state until restored again.
+        if ($user->isArchived()) {
+            $stillLeft = $user->isResigned() || $user->isTerminated();
+            $user->forceFill([
+                'archived_at' => null,
+                'suspended_at' => $stillLeft ? $user->suspended_at : null,
+            ])->save();
 
-        $user->forceFill(['suspended_at' => null, 'resigned_at' => null])->save();
+            return back()->with('status', $stillLeft
+                ? "Restored {$user->name} from the archive. They are still marked as ".($user->isTerminated() ? 'terminated' : 'resigned').', so the account stays locked — restore it again to let them sign in.'
+                : "Restored {$user->name} from the archive. Their account is active again and they can sign in.");
+        }
 
-        return back()->with('status', $wasResigned
+        $wasOffboarded = $user->isResigned() || $user->isTerminated();
+
+        $user->forceFill(['suspended_at' => null, 'resigned_at' => null, 'terminated_at' => null, 'termination_reason' => null])->save();
+
+        return back()->with('status', $wasOffboarded
             ? "Restored {$user->name}. Their account is active again and they can sign in."
             : "Reactivated {$user->name}. They can sign in again.");
     }
@@ -546,7 +647,7 @@ class UserController extends Controller
 
         // Staff and IT Support accounts show here — Admin accounts are kept
         // out of this read-only directory.
-        $query = User::query()->whereIn('role', ['staff', 'it_support']);
+        $query = User::query()->whereIn('role', ['staff', 'it_support'])->whereNull('archived_at');
 
         if (in_array($role, ['staff', 'it_support'], true)) {
             $query->where('role', $role);

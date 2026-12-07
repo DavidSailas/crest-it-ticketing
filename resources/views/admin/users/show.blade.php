@@ -17,7 +17,7 @@
                         <form method="POST" action="{{ route('admin.users.activate', $user) }}">
                             @csrf @method('PATCH')
                             <button class="btn btn-soft">
-                                {{ $user->isResigned() ? 'Restore account' : 'Activate' }}
+                                {{ $user->isOffboarded() ? 'Restore account' : 'Activate' }}
                             </button>
                         </form>
                     @else
@@ -34,12 +34,13 @@
                             trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-amber-700 border border-amber-200 bg-amber-50 hover:bg-amber-100"
                         />
                         <x-resign-user-modal :user="$user" id="resign-user-profile-{{ $user->id }}" trigger-label="Mark as resigned" trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-200 bg-gray-50 hover:bg-gray-100" />
+                        <x-terminate-user-modal :user="$user" id="terminate-user-profile-{{ $user->id }}" trigger-label="Terminate" trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-red-700 border border-red-200 bg-red-50 hover:bg-red-100" />
                     @endif
                     <x-confirm-action-modal
                         id="delete-user-profile-{{ $user->id }}"
                         action="{{ route('admin.users.destroy', $user) }}"
                         title="Delete this account?"
-                        message="Delete {{ $user->name }}? This permanently removes the account and cannot be undone."
+                        message="Delete {{ $user->name }}? The account is archived, not erased: it is locked and hidden from the Manage Users list, all tickets and history are kept, and you can restore it from Status → Archived."
                         confirm-label="Delete Account"
                         trigger-label="Delete"
                         trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-red-600 border border-red-200 bg-red-50 hover:bg-red-100"
@@ -55,6 +56,23 @@
         @endif
         @if(session('error'))
             <div class="p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-100">{{ session('error') }}</div>
+        @endif
+
+        @if($user->isArchived())
+            <div class="rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 text-sm text-gray-700">
+                <p class="font-semibold text-gray-800">Archived (deleted) on {{ $user->archived_at->format('F j, Y') }}</p>
+                <p class="mt-1 text-gray-600">This account is locked and hidden from the Manage Users list. Nothing was erased: tickets, comments and history are kept. Use <strong>Restore account</strong> to bring it back.</p>
+            </div>
+        @endif
+
+        @if($user->isTerminated())
+            <div class="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">
+                <p class="font-semibold">Terminated on {{ $user->terminated_at->format('F j, Y') }}@if($user->termination_reason) — {{ $user->termination_reason }}@endif</p>
+                <p class="mt-1 text-red-700">This account is locked and is left out of assignment, announcement and email lists. Their tickets, comments and history are kept. Use <strong>Restore account</strong> to reinstate it.</p>
+                @if($assets->count() > 0)
+                    <p class="mt-2 font-medium text-amber-700">{{ $assets->count() }} {{ $assets->count() === 1 ? 'asset is' : 'assets are' }} still issued to this person. Collect the equipment and unassign it on the Assets page.</p>
+                @endif
+            </div>
         @endif
 
         @if($user->isResigned())

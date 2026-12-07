@@ -284,6 +284,7 @@ Route::middleware(['auth', 'account.active', 'track.seen'])->group(function () {
         Route::patch('/users/{user}/vip', [UserController::class, 'updateVip'])->name('users.vip');
         Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
         Route::patch('/users/{user}/resign', [UserController::class, 'resign'])->name('users.resign');
+        Route::patch('/users/{user}/terminate', [UserController::class, 'terminate'])->name('users.terminate');
         Route::patch('/users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
 
         // Deleting an asset stays admin-only. (Edit/update moved up to the

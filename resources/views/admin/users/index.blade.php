@@ -159,6 +159,8 @@
                     <option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option>
                     <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>Suspended</option>
                     <option value="resigned" @selected(($filters['status'] ?? '') === 'resigned')>Resigned</option>
+                    <option value="terminated" @selected(($filters['status'] ?? '') === 'terminated')>Terminated</option>
+                    <option value="archived" @selected(($filters['status'] ?? '') === 'archived')>Archived (deleted)</option>
                 </select>
             </div>
             <div class="flex gap-2 shrink-0">
@@ -208,7 +210,7 @@
                             @if($user->isSuspended())
                                 <form method="POST" action="{{ route('admin.users.activate', $user) }}" class="contents">
                                     @csrf @method('PATCH')
-                                    <button class="btn btn-soft btn-sm">{{ $user->isResigned() ? 'Restore' : 'Activate' }}</button>
+                                    <button class="btn btn-soft btn-sm">{{ $user->isOffboarded() ? 'Restore' : 'Activate' }}</button>
                                 </form>
                             @else
                                 <x-confirm-action-modal
@@ -224,13 +226,14 @@
                                     trigger-class="btn btn-sm bg-amber-50 text-amber-700 hover:bg-amber-100"
                                 />
                                 <x-resign-user-modal :user="$user" id="resign-user-m-{{ $user->id }}" trigger-label="Resigned" trigger-class="btn btn-sm bg-gray-100 text-gray-700 hover:bg-gray-200" />
+                                <x-terminate-user-modal :user="$user" id="terminate-user-m-{{ $user->id }}" trigger-label="Terminate" trigger-class="btn btn-sm bg-red-50 text-red-700 hover:bg-red-100" />
                             @endif
                         @endif
                         <x-confirm-action-modal
                             id="delete-user-m-{{ $user->id }}"
                             action="{{ route('admin.users.destroy', $user) }}"
                             title="Delete this account?"
-                            message="Delete {{ $user->name }}? This permanently removes the account and cannot be undone."
+                            message="Delete {{ $user->name }}? The account is archived, not erased: it is locked and hidden from this list, all tickets and history are kept, and you can restore it from Status → Archived."
                             confirm-label="Delete Account"
                             trigger-label="Delete"
                             trigger-class="btn btn-danger btn-sm"
@@ -295,6 +298,8 @@
                                 <x-user-status-badge :user="$user" />
                                 @if($user->isResigned())
                                     <p class="um-cell-sub um-left">Left {{ $user->resigned_at->format('M j, Y') }}</p>
+                                @elseif($user->isTerminated())
+                                    <p class="um-cell-sub um-left">Terminated {{ $user->terminated_at->format('M j, Y') }}</p>
                                 @endif
                             </td>
                             <td class="um-td-actions">
@@ -317,7 +322,7 @@
                                             @if($user->isSuspended())
                                                 <form method="POST" action="{{ route('admin.users.activate', $user) }}">
                                                     @csrf @method('PATCH')
-                                                    <button type="submit" role="menuitem" class="um-item um-i-restore">{{ $user->isResigned() ? 'Restore account' : 'Reactivate account' }}</button>
+                                                    <button type="submit" role="menuitem" class="um-item um-i-restore">{{ $user->isOffboarded() ? 'Restore account' : 'Reactivate account' }}</button>
                                                 </form>
                                             @else
                                                 <x-confirm-action-modal
@@ -333,13 +338,14 @@
                                                     trigger-class="um-item um-i-suspend"
                                                 />
                                                 <x-resign-user-modal :user="$user" id="resign-user-{{ $user->id }}" trigger-label="Mark as resigned" trigger-class="um-item um-i-resign" />
+                                                <x-terminate-user-modal :user="$user" id="terminate-user-{{ $user->id }}" trigger-label="Terminate" trigger-class="um-item um-i-terminate um-item--danger" />
                                             @endif
                                             <div class="um-sep" role="separator"></div>
                                             <x-confirm-action-modal
                                                 id="delete-user-{{ $user->id }}"
                                                 action="{{ route('admin.users.destroy', $user) }}"
                                                 title="Delete this account?"
-                                                message="Delete {{ $user->name }}? This permanently removes the account and cannot be undone."
+                                                message="Delete {{ $user->name }}? The account is archived, not erased: it is locked and hidden from this list, all tickets and history are kept, and you can restore it from Status → Archived."
                                                 confirm-label="Delete Account"
                                                 trigger-label="Delete account"
                                                 trigger-class="um-item um-i-delete um-item--danger"
