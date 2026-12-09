@@ -76,6 +76,6 @@
             </ul>
         @endforeach
 
-        <div class="al-pager">{{ $activityLogs->links() }}</div>
+        <div class="al-pager">{{ $activityLogs->links('vendor.pagination.activity') }}</div>
     @endif
 </div>

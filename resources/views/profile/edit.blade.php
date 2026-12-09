@@ -152,6 +152,10 @@
                     if (fresh) {
                         panel.innerHTML = fresh.innerHTML;
                         window.history.replaceState(window.history.state, '', url);
+                        // If the top of the list scrolled out of view, bring it back so the new page starts at the top.
+                        if (panel.getBoundingClientRect().top < 0) {
+                            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
                     } else {
                         window.location.href = url;
                     }
@@ -162,6 +166,26 @@
                     panel.classList.remove('opacity-40', 'pointer-events-none');
                 }
             };
+
+            // "Page [ 3 ] of 60": type a number and press Enter.
+            panel.addEventListener('submit', function (e) {
+                const form = e.target.closest('form[data-activity-jump]');
+                if (!form) return;
+                e.preventDefault();
+
+                const input = form.querySelector('input[type="number"]');
+                const max = parseInt(form.dataset.last, 10);
+                let page = parseInt(input.value, 10);
+
+                if (!page) { input.value = form.dataset.current; return; }
+                page = Math.min(Math.max(page, 1), max);
+                input.value = page;
+                if (String(page) === form.dataset.current) return;
+
+                const target = new URL(window.location.href);
+                target.searchParams.set(form.dataset.param, page);
+                loadPage(target.toString());
+            });
 
             panel.addEventListener('click', function (e) {
                 const link = e.target.closest('a');

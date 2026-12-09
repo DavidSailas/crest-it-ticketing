@@ -70,7 +70,32 @@ html.dark .al-chip--cancelled { background:#3a1717; color:#f87171; }
 
 .al-pager { margin-top:14px; }
 
+/* ---------- Pager (vendor/pagination/activity.blade.php) ---------- */
+.alp { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin-top:6px; padding-top:14px; border-top:1px solid var(--al-line); }
+.alp-count { margin:0; font-size:13px; color:var(--al-sub); }
+.alp-count b { font-weight:600; color:var(--al-text); }
+.alp-controls { display:flex; align-items:center; gap:6px; margin-left:auto; }
+.alp-btn { height:36px; min-width:36px; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:10px; border:1px solid #e3e6ea; background:#fff; color:#374151; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; user-select:none; transition:background .12s,border-color .12s,transform .08s; }
+.alp-btn:hover { background:#f3f5f7; border-color:#d3d8de; }
+.alp-btn:active { transform:scale(.97); }
+.alp-btn:focus-visible, .alp-jump input:focus-visible { outline:2px solid #1a6b3c; outline-offset:2px; }
+.alp-btn.is-disabled { opacity:.45; cursor:not-allowed; pointer-events:none; }
+.alp-btn.is-current { background:#1a6b3c; border-color:#1a6b3c; color:#fff; cursor:default; }
+.alp-jump { display:flex; align-items:center; gap:7px; margin:0 4px; font-size:13px; color:var(--al-sub); white-space:nowrap; }
+.alp-jump input { width:58px; height:36px; padding:0 6px; text-align:center; border-radius:10px; border:1px solid #d9dde2; background:#fff; color:#1f2937; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; -moz-appearance:textfield; appearance:textfield; }
+.alp-jump input::-webkit-outer-spin-button, .alp-jump input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.alp-jump input:focus { border-color:#1a6b3c; box-shadow:0 0 0 3px rgba(26,107,60,.18); outline:none; }
+html.dark .alp-btn { background:#1b242e; border-color:#2a3441; color:#cbd5e1; }
+html.dark .alp-btn:hover { background:#25303c; border-color:#364352; }
+html.dark .alp-btn.is-current { background:#1a6b3c; border-color:#1a6b3c; color:#fff; }
+html.dark .alp-jump input { background:#141b23; border-color:#2a3441; color:#e5e9ef; }
+
 @media (max-width:520px) {
+    .alp { justify-content:center; }
+    .alp-count { width:100%; text-align:center; }
+    .alp-controls { margin:0; }
+    .alp-lbl { display:none; }
+    .alp-btn { padding:0 10px; }
     .al-time { display:none; }
     .al-icon { width:30px; height:30px; border-radius:9px; }
 }
